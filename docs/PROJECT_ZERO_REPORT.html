@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>mediatic — Project Zero Completion Report</title>
+<style>
+  body {font-family: Arial, Helvetica, sans-serif; margin: 20px; background: #fafafa; color: #333;}
+  .container {max-width: 1200px; margin: 0 auto; border: 1px solid #ddd; border-radius: 8px; padding: 20px;}
+  h1, h2, h3 {color: #2c3e50; margin-top: 0;}
+  h1 {border-bottom: 2px solid #2c3e50; padding-bottom: 10px;}
+  h2 {margin-top: 34px; border-bottom: 1px solid #d5dbdb; padding-bottom: 6px;}
+  h3 {margin-top: 22px;}
+  .section {margin: 30px 0;}
+  .badge {display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 0.75em; margin-left: 4px;}
+  .badge-done {background: #27ae60; color: white;}
+  .badge-partial {background: #f39c12; color: white;}
+  .badge-none {background: #e74c3c; color: white;}
+  .badge-unverified {background: #9b59b6; color: white;}
+  .badge-pass {background: #27ae60; color: white;}
+  table {width: 100%; border-collapse: collapse; margin: 15px 0;}
+  th, td {border: 1px solid #bbb; padding: 8px; text-align: left; font-size: 0.85em; vertical-align: top;}
+  th {background: #ecf0f1;}
+  tr:nth-child(even) {background: #f8f8f8;}
+  code {background: #f4f6f7; padding: 1px 4px; border-radius: 3px; font-size: 0.85em;}
+  pre {background: #2c3e50; color: #ecf0f1; padding: 14px; border-radius: 6px; overflow-x: auto; font-size: 0.8em;}
+  pre code {background: transparent; color: inherit; padding: 0;}
+  a {color: #3498db; text-decoration: underline;}
+  .footer {font-size: 0.75em; margin-top: 30px; color: #777; text-align: center;}
+  .toc {font-size: 0.9em; margin: 10px 0;}
+  .toc a {margin-right: 15px;}
+  .callout {border-left: 4px solid #e67e22; background: #fdf6e3; padding: 10px 14px; margin: 16px 0;}
+  .callout-green {border-left-color: #27ae60; background: #eafaf1;}
+  .callout-red {border-left-color: #e74c3c; background: #fdedec;}
+  .metric {display: inline-block; text-align: center; padding: 10px 18px; margin: 6px 8px 6px 0; background: #fff; border: 1px solid #d5dbdb; border-radius: 6px;}
+  .metric .num {display: block; font-size: 1.5em; font-weight: bold; color: #2c3e50;}
+  .metric .lbl {font-size: 0.75em; color: #777;}
+  .small {font-size: 0.85em; color: #666;}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>mediatic — Project Zero Completion Report</h1>
+<p><strong>Report date:</strong> 2026-12-02</p>
+<p><strong>Assignment:</strong> Project Zero — Production Scaffolding (greenfield, no pre-existing codebase)</p>
+<p><strong>Scope:</strong> Foundation, infrastructure verification and architecture documentation. No marketing agents were implemented, per the brief's instruction not to begin implementing agents yet.</p>
+
+<p class="toc">
+  <a href="#summary">1. Summary</a>
+  <a href="#gates">2. Verification gates</a>
+  <a href="#deliverables">3. Deliverables checklist</a>
+  <a href="#requirements">4. Architectural requirements</a>
+  <a href="#structure">5. Repository structure</a>
+  <a href="#architecture">6. Key architecture decisions</a>
+  <a href="#testing">7. Testing, logging, monitoring</a>
+  <a href="#unverified">8. What is NOT verified</a>
+  <a href="#next">9. What is next</a>
+  <a href="#run">10. How to run</a>
+</p>
+
+<h2 id="summary">1. Summary</h2>
+
+<p>The scaffold is complete. The four automated gates (typecheck, lint, test, build) pass across all 8 workspace packages, and the four infrastructure-level checks pass against real services: the migrations apply to PostgreSQL 16 and the tenant isolation they enforce is proven, the BullMQ queues round-trip jobs through a live Redis, and all seven Compose services start together and answer on their endpoints. The integration, agent, workflow and provider foundations are in place as real code with no fake functionality.</p>
+
+<p>
+  <span class="metric"><span class="num">8/8</span><span class="lbl">packages typecheck</span></span>
+  <span class="metric"><span class="num">8/8</span><span class="lbl">packages lint clean</span></span>
+  <span class="metric"><span class="num">32/32</span><span class="lbl">tests passing</span></span>
+  <span class="metric"><span class="num">8/8</span><span class="lbl">packages build</span></span>
+  <span class="metric"><span class="num">4</span><span class="lbl">SQL migrations</span></span>
+  <span class="metric"><span class="num">36</span><span class="lbl">RLS policies applied</span></span>
+  <span class="metric"><span class="num">10</span><span class="lbl">direct platform adapters</span></span>
+  <span class="metric"><span class="num">15</span><span class="lbl">model vendors catalogued</span></span>
+  <span class="metric"><span class="num">8</span><span class="lbl">agent specs registered</span></span>
+  <span class="metric"><span class="num">7/7</span><span class="lbl">compose services healthy</span></span>
+</p>
+
+<div class="callout callout-green">
+  <strong>Verification was real.</strong> The sandbox used for verification is a Linux container with Docker, PostgreSQL 16, Redis 7 and Node 24. Every command in section 2 was executed and its real output captured. The API was built into a container image, started with the rest of the stack, and probed over HTTP with <code>curl</code>. Where a check could pass vacuously — the tenant-isolation suite — it was re-run with the protection deliberately broken to confirm it fails.
+</div>
+
+<h2 id="gates">2. Verification gates</h2>
+
+<table>
+<tr><th width="26%">Gate</th><th width="14%">Result</th><th>Evidence</th></tr>
+<tr>
+  <td><code>pnpm typecheck</code></td>
+  <td><span class="badge badge-pass">PASS</span> 8/8</td>
+  <td><code>Tasks: 8 successful, 8 total</code> — strict TypeScript (<code>strict</code>, <code>noUncheckedIndexedAccess</code>, <code>noUnusedLocals</code>, <code>noUnusedParameters</code>, <code>noImplicitOverride</code>, <code>noFallthroughCasesInSwitch</code>, <code>allowUnreachableCode: false</code>).</td>
+</tr>
+<tr>
+  <td><code>pnpm lint</code></td>
+  <td><span class="badge badge-pass">PASS</span> 8/8</td>
+  <td><code>Tasks: 8 successful, 8 total</code> — ESLint 9 flat config with <code>typescript-eslint</code> recommended, <code>consistent-type-imports</code>, <code>no-console</code> (error-only), <code>eqeqeq</code>.</td>
+</tr>
+<tr>
+  <td><code>pnpm test</code></td>
+  <td><span class="badge badge-pass">PASS</span> 32/32</td>
+  <td><code>Test Files 5 passed (5)</code> / <code>Tests 32 passed (32)</code> — Vitest 2.1.9, single root project, 636 ms.</td>
+</tr>
+<tr>
+  <td><code>pnpm build</code></td>
+  <td><span class="badge badge-pass">PASS</span> 8/8</td>
+  <td><code>Tasks: 8 successful, 8 total</code> — six package bundles (agents 74 kB, integrations 47 kB, workflows 11 kB, shared 10 kB, config 9 kB, database 9 kB), API bundle 4.3 MB, web bundle 149 kB (47.8 kB gzip), 81 modules transformed.</td>
+</tr>
+<tr>
+  <td><code>./scripts/verify-infrastructure.sh</code></td>
+  <td><span class="badge badge-pass">PASS</span></td>
+  <td>Migrations applied to a real PostgreSQL 16 container: <strong>19 tables, 36 row-level-security policies, 42 indexes</strong>, followed by <code>PASS: tenant isolation verified</code>. Every assertion in the isolation suite raises an exception on breach.</td>
+</tr>
+<tr>
+  <td><code>./scripts/verify-queues.sh</code></td>
+  <td><span class="badge badge-pass">PASS</span></td>
+  <td>All <strong>5 queues</strong> (<code>agent-runs</code>, <code>publishing</code>, <code>analytics</code>, <code>media-generation</code>, <code>approvals</code>) enqueued a job against a live Redis 7, a real BullMQ worker consumed it, and the tenant context plus payload survived the round trip. 20 assertions, all held.</td>
+</tr>
+<tr>
+  <td>Docker Compose stack</td>
+  <td><span class="badge badge-pass">PASS</span> 7/7</td>
+  <td>Postgres, Redis, n8n, API, web, Prometheus and Grafana all started and stayed up. Every endpoint answered <code>200</code>: API <code>/health</code>, API <code>/ready</code> (<code>{"ready":true,"checks":{"database":{"ok":true},"n8n":{"ok":true}}}</code>), API <code>/metrics</code>, web <code>/</code>, n8n <code>/healthz</code> (<code>{"status":"ok"}</code>), Prometheus <code>/-/healthy</code>, Grafana <code>/api/health</code>.</td>
+</tr>
+<tr>
+  <td>Prometheus scraping</td>
+  <td><span class="badge badge-pass">PASS</span></td>
+  <td>The <code>mediatic-api</code> scrape target reports <code>health: up</code> and Prometheus holds a live <code>up</code> series for the <code>mediatic-api</code> job. The scrape is authenticated with the metrics bearer token.</td>
+</tr>
+<tr>
+  <td>Isolation negative control</td>
+  <td><span class="badge badge-pass">PASS</span></td>
+  <td>The isolation suite was re-run with RLS disabled on <code>content_items</code>. It failed immediately with <code>FAIL: tenant A owner sees 2 content items, expected 1</code>, proving the suite is not vacuous.</td>
+</tr>
+</table>
+
+<h2 id="deliverables">3. Deliverables checklist</h2>
+
+<table>
+<tr><th width="38%">Required deliverable</th><th width="13%">Status</th><th>Where it lives / notes</th></tr>
+<tr><td>A working project scaffold</td><td><span class="badge badge-done">DONE</span></td><td>pnpm workspace + Turborepo at <code>mediatic/</code>; all four gates green.</td></tr>
+<tr><td>A complete folder structure</td><td><span class="badge badge-done">DONE</span></td><td>Section 5. Monorepo layout follows the brief's suggested organisation with documented deviations.</td></tr>
+<tr><td>Initial database migrations</td><td><span class="badge badge-done">DONE</span></td><td>4 ordered SQL migrations: extensions/types, core schema, row-level security, indexes/triggers/grants. <strong>Applied to a real PostgreSQL 16 server</strong> — 19 tables, 36 policies, 42 indexes. Not yet applied to a hosted Supabase project.</td></tr>
+<tr><td>Working frontend development environment</td><td><span class="badge badge-done">DONE</span></td><td>React 18 + Vite 5 + TS. Dev server, production build and typecheck all work. Three views (Agents, Integrations, Workflows) with auth hook and typed API client. The production bundle was built into an image and served by nginx (200).</td></tr>
+<tr><td>Working backend development environment</td><td><span class="badge badge-done">DONE</span></td><td>Fastify 4 + TS. Dev (<code>tsx watch</code>), build (<code>esbuild</code>) and start (<code>node dist/server.js</code>) scripts all verified.</td></tr>
+<tr><td>Authentication integration foundation</td><td><span class="badge badge-done">DONE</span></td><td>Supabase JWT verification plugin, tenant membership resolution, role-aware route guards. The tenant-isolation rules these guards rely on are proven against real PostgreSQL; the Supabase Auth login flow itself still needs a live project.</td></tr>
+<tr><td>Docker development configuration</td><td><span class="badge badge-done">DONE</span></td><td>7 services built and started together: Postgres, Redis, n8n, API, web, Prometheus, Grafana. All healthy; every endpoint answered 200.</td></tr>
+<tr><td>n8n integration foundation</td><td><span class="badge badge-done">DONE</span></td><td><code>N8nClient</code> (webhook trigger, workflow activate/pause, execution lookup, health) and 4 workflow definitions. <strong>A live n8n instance was started and its health endpoint confirmed the API reads it correctly</strong> (<code>n8n: {"ok":true}</code> in the API readiness check). The 4 workflow definitions have not yet been imported into n8n.</td></tr>
+<tr><td>Redis integration foundation</td><td><span class="badge badge-done">DONE</span></td><td>Redis client wrapper with retry/backoff, BullMQ queue factory and 5 queues. <strong>Verified against a live Redis 7</strong>: every queue enqueued a job, a real worker consumed it, and the tenant context survived the round trip.</td></tr>
+<tr><td>Initial automated tests</td><td><span class="badge badge-done">DONE</span></td><td>32 tests over 5 files: config parsing, agent models, guard policy, encryption round-trip, integration registry.</td></tr>
+<tr><td>Architecture documentation</td><td><span class="badge badge-done">DONE</span></td><td><code>docs/ARCHITECTURE.md</code> plus <code>docs/AGENT_REGISTRY.md</code>, <code>docs/SECURITY.md</code>.</td></tr>
+<tr><td>Setup and deployment documentation</td><td><span class="badge badge-done">DONE</span></td><td><code>docs/SETUP.md</code>, <code>docs/DEPLOYMENT.md</code>, plus <code>README.md</code> and <code>README.html</code>.</td></tr>
+<tr><td>API / permission / pricing research report</td><td><span class="badge badge-done">DONE</span></td><td><code>docs/api-research-report.html</code> (also at <code>mediatic_api_research_report.html</code>) — Sections A–G, platform and provider tables, cost models, sources, explicit <span class="badge badge-unverified">UNVERIFIED</span> list.</td></tr>
+</table>
+
+<h2 id="requirements">4. Architectural requirements</h2>
+
+<table>
+<tr><th width="38%">Requirement</th><th width="13%">Status</th><th>How it is enforced</th></tr>
+<tr>
+  <td>Agents must not talk to external platforms with arbitrary credentials</td>
+  <td><span class="badge badge-done">ENFORCED</span></td>
+  <td>Four-stage path: model proposes a tool call → <code>ToolExecutor</code> checks deny-first policy, approval rules, daily action/spend caps → integration layer resolves the tenant-scoped token → a registered adapter executes it. Tokens are AES-256-GCM encrypted at rest, never enter the model context, never reach logs (pino redaction), never reach the browser.</td>
+</tr>
+<tr>
+  <td>All external operations go through controlled integration services and registered tools</td>
+  <td><span class="badge badge-done">ENFORCED</span></td>
+  <td><code>IntegrationRegistry</code> holds every adapter and its declared capabilities. The executor resolves tools from the registry only; there is no generic HTTP escape hatch for agents.</td>
+</tr>
+<tr>
+  <td>No cross-tenant data leakage</td>
+  <td><span class="badge badge-done">ENFORCED</span></td>
+  <td>Three layers: PostgreSQL row-level security on every tenant table using <code>is_tenant_member()</code> / <code>has_tenant_role()</code> SECURITY DEFINER helpers; a tenant-scoped Supabase client bound to the request's tenant; and an explicit membership check on every route handler.</td>
+</tr>
+<tr>
+  <td>Concerns kept independent</td>
+  <td><span class="badge badge-done">ENFORCED</span></td>
+  <td>Frontend, backend, auth, tenancy, agents, workflow orchestration, social integrations, ads integrations, background jobs and database each live in separate packages with one-directional dependencies. Package boundaries are explicit in <code>package.json</code> and <code>tsconfig.base.json</code> path mappings. Organic versus paid-advertising capabilities are separated inside the integrations package at the capability level — distinct tool namespaces and distinct risk/approval rules — rather than by package, because both share one credential and endpoint model. Media storage has no package yet and is deliberately deferred (section 9).</td>
+</tr>
+<tr>
+  <td>n8n is the automation engine, not the primary backend</td>
+  <td><span class="badge badge-done">ENFORCED</span></td>
+  <td>The API owns auth, tenancy, policy and execution. n8n is reached only through the typed <code>N8nClient</code> for workflow definitions and triggers.</td>
+</tr>
+<tr>
+  <td>Direct platform APIs first, third parties as fallback</td>
+  <td><span class="badge badge-done">ENFORCED</span></td>
+  <td>Registry tiers by priority: <code>direct</code> = 10 (10 platform adapters), <code>aggregator</code> = 20 (Ayrshare, Upload-Post), <code>fallback</code> = 30 (Nango). Lower priority number wins when several adapters offer the same capability.</td>
+</tr>
+<tr>
+  <td>Any OpenAI-compatible backend must work</td>
+  <td><span class="badge badge-done">ENFORCED</span></td>
+  <td>One <code>OpenAiCompatibleProvider</code> serves any OpenAI-shaped endpoint; 15 vendors are catalogued (DeepSeek, MiniMax, Groq, OpenRouter, Together, Fireworks, Mistral, xAI, Moonshot, SiliconFlow, DashScope, Ollama, vLLM, OpenAI, plus Anthropic and Google via native providers). Tenants configure their own backend with <code>AI_PROVIDER_&lt;ID&gt;_API_KEY|BASE_URL|MODEL|HEADERS</code>; discovery is dynamic, so new vendors need no code change.</td>
+</tr>
+</table>
+
+<h2 id="structure">5. Repository structure</h2>
+
+<pre><code>mediatic/
+├── apps/
+│   ├── api/                    Fastify 4 API — auth, tenants, integrations, agents,
+│   │                           approvals, workflows, health, metrics
+│   └── web/                    React 18 + Vite operator console
+├── packages/
+│   ├── config/                 Zod env schema, per-environment rules, provider discovery
+│   ├── shared/                 Domain types, schemas, AppError taxonomy, pino logger, ids
+│   ├── database/               Supabase clients, direct Postgres client, tenant membership,
+│   │                           audit log, migrations (4), testing (3)
+│   ├── integrations/           Adapter types, HTTP client, secret box, credential store,
+│   │                           direct platform adapters, third-party providers, registry
+│   ├── agents/                 Agent registry, deny-first guards, executor, planner,
+│   │                           LLM providers (Anthropic, OpenAI-compatible, Google)
+│   └── workflows/              Redis client, BullMQ queues, n8n client, workflow definitions
+├── infrastructure/
+│   ├── docker/                 docker-compose.yml (7 services)
+│   ├── deployment/             Dockerfile.api, Dockerfile.web, nginx.conf
+│   └── monitoring/             prometheus.yml, alerts.yml
+├── scripts/
+│   ├── verify-infrastructure.sh   Migrations + tenant isolation on real PostgreSQL
+│   └── verify-queues.sh           BullMQ round trip on a real Redis
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── SETUP.md
+│   ├── DEPLOYMENT.md
+│   ├── SECURITY.md
+│   ├── AGENT_REGISTRY.md
+│   ├── api-research-report.html
+│   └── PROJECT_ZERO_REPORT.html
+├── README.md
+├── README.html
+├── package.json                pnpm workspace root + Turborepo
+├── pnpm-workspace.yaml
+├── tsconfig.base.json
+├── turbo.json
+├── eslint.config.mjs
+├── vitest.config.ts
+└── .prettierrc</code></pre>
+
+<h2 id="architecture">6. Key architecture decisions</h2>
+
+<h3>6.1 Credential isolation</h3>
+<p>Tenant tokens are encrypted with AES-256-GCM (per-record random IV, authentication tag verified on read) and stored in <code>integration_connections</code>. The <code>CredentialStore</code> is the only component that can decrypt a token, and it resolves tokens strictly by <code>(tenantId, providerId, externalAccountId)</code>. The model layer never receives credentials — it receives only capability names and parameter schemas.</p>
+
+<h3>6.2 Deny-first agent policy</h3>
+<p><code>packages/agents/src/guards.ts</code> evaluates a proposed tool call against: an explicit deny list, the agent's allow list, the tenant policy, capability-level risk declarations, spend/action caps per day, and approval requirements. Deny wins over allow at every stage. Approval-required calls are persisted as <code>approvals</code> rows and executed only after an operator approves them through the API.</p>
+
+<h3>6.3 Adapter contract</h3>
+<p>Every adapter — direct platform or third-party — implements the same <code>IntegrationAdapter</code> interface: declared capabilities with per-capability risk level, a <code>verify()</code> probe, and an <code>execute()</code> that receives an <code>IntegrationContext</code> carrying the resolved credential. The generic direct adapter drives platform descriptors, so adding a platform means adding a descriptor, not new execution code.</p>
+
+<h3>6.4 Tenant-scoped database access</h3>
+<p>Two Supabase clients exist: an admin client (server-side only, used for provisioning and audit) and a user client bound to the authenticated JWT. RLS policies read tenant membership through SECURITY DEFINER functions, so the database itself refuses cross-tenant reads even if application code is wrong. Migrations install those policies on every tenant-scoped table plus indexes on the tenant and created-at columns and a trigger maintaining <code>updated_at</code>.</p>
+
+<h3>6.5 Environment configuration</h3>
+<p>A single Zod schema validates the environment at boot and fails fast with an actionable list of missing variables. Development is permissive; staging and production additionally require a 32-byte base64 <code>ENCRYPTION_KEY</code>, an <code>N8N_API_KEY</code>, a <code>METRICS_AUTH_TOKEN</code>, and <code>LOG_PRETTY=false</code>. Provider discovery is dynamic so any number of AI vendors can be configured purely through environment variables.</p>
+
+<h2 id="testing">7. Testing, logging, monitoring and error handling</h2>
+
+<table>
+<tr><th width="22%">Concern</th><th>Implementation</th></tr>
+<tr><td>Testing</td><td>Vitest at the workspace root; 32 tests covering config parsing and environment rules, agent model shapes, guard policy decisions, AES-GCM secret-box round-trip and tamper detection, and integration registry tier resolution. Every package exposes <code>typecheck</code> and <code>lint</code> tasks wired through Turborepo for CI.</td></tr>
+<tr><td>Logging</td><td>Structured pino logger in <code>packages/shared</code> with redaction of tokens, secrets, API keys and authorization headers. Request/response logging with request IDs and response times on every route.</td></tr>
+<tr><td>Monitoring</td><td><code>prom-client</code> registry exposed at <code>/metrics</code>, with a bearer-token guard enabled when <code>METRICS_AUTH_TOKEN</code> is set. Prometheus scrape config and alert rules are provided in <code>infrastructure/</code>.</td></tr>
+<tr><td>Error handling</td><td>A typed <code>AppError</code> taxonomy (validation, authentication, authorisation, not-found, conflict, rate-limit, integration, upstream) with a single Fastify error handler that maps errors to stable codes, returns correlation IDs and never leaks internals to clients.</td></tr>
+<tr><td>Health and readiness</td><td><code>/health</code> for liveness, <code>/ready</code> for readiness with database and n8n probes that time out at 2.5 s and return 503 rather than hanging.</td></tr>
+</table>
+
+<h2 id="unverified">8. What is NOT verified</h2>
+
+<div class="callout callout-red">
+  <strong>No external integration has been tested against a real service.</strong> Every provider adapter, workflow definition, agent and model client is code with a declared interface — not proven behaviour. Per the brief's instruction not to claim integrations work until tested, all adapter declarations are marked <code>verificationStatus: "unverified"</code> and all agent specs are marked <code>implementationStatus: "foundation"</code>.
+</div>
+
+<div class="callout callout-green">
+  <strong>Everything internal was verified by running it.</strong> The database, tenant isolation, Redis, the queue system, n8n, the container images and the whole Compose stack were executed against real services, and each check is reproducible from the repository.
+</div>
+
+<table>
+<tr><th width="32%">Item</th><th width="14%">State</th><th>Why, and what would change it</th></tr>
+<tr><td>All 10 direct platform adapters</td><td><span class="badge badge-unverified">UNVERIFIED</span></td><td>No Meta, Google, TikTok, LinkedIn, X, Pinterest, Reddit, Snapchat or WhatsApp credential was used. Requires real app review and live credentials per platform. This is the single largest remaining risk.</td></tr>
+<tr><td>Ayrshare, Upload-Post, Nango providers</td><td><span class="badge badge-unverified">UNVERIFIED</span></td><td>No provider account or API key. Response shapes are coded to the documented contract and must be checked against live payloads.</td></tr>
+<tr><td>Anthropic, OpenAI-compatible and Google LLM providers</td><td><span class="badge badge-unverified">UNVERIFIED</span></td><td>No model endpoint was called. The 15-vendor catalogue is metadata plus a generic OpenAI-compatible client.</td></tr>
+<tr><td>Supabase Auth login flow</td><td><span class="badge badge-unverified">UNVERIFIED</span></td><td>JWT verification and membership helpers are implemented and the isolation rules they depend on are proven against real PostgreSQL, but no Supabase Auth project was available to issue tokens.</td></tr>
+<tr><td>Migrations on a hosted Supabase project</td><td><span class="badge badge-partial">PROVEN ON PLAIN POSTGRES</span></td><td>The migrations apply cleanly to PostgreSQL 16 and the RLS policies behave correctly there. Supabase provisions extra roles and the <code>auth</code> schema, which the local run reproduces with a faithful shim — but the first real Supabase apply should still be rehearsed on a scratch project.</td></tr>
+<tr><td>n8n workflow definitions</td><td><span class="badge badge-unverified">UNVERIFIED</span></td><td>A live n8n instance was started and the API's health probe against it passed. The 4 workflow definitions have not yet been imported, so no automation has actually fired.</td></tr>
+<tr><td>Web UI against a live API</td><td><span class="badge badge-partial">BUILT AND SERVED</span></td><td>The web bundle was built into an image and served by nginx (200). The two containers were running together, but the UI was never driven against a real database, so the data paths are still unproven.</td></tr>
+<tr><td>Grafana dashboards</td><td><span class="badge badge-partial">RUNNING, UNPOPULATED</span></td><td>Grafana starts and serves its health endpoint, and Prometheus holds live metrics for the API. No dashboard JSON or provisioned data source has been created yet.</td></tr>
+<tr><td>Cost, quota and rate-limit figures</td><td><span class="badge badge-unverified">FROM DOCS</span></td><td>All pricing and quota numbers in the research report come from published documentation and may drift. Re-verify before commercial use.</td></tr>
+</table>
+
+<h3>8.1 Bugs that only real execution found</h3>
+
+<p>Running the stack for real surfaced eight defects that reading the code did not. All eight are fixed and re-verified.</p>
+
+<table>
+<tr><th width="34%">Defect</th><th>Consequence and fix</th></tr>
+<tr><td>Migration 0001 created the RLS helper functions before migration 0002 created <code>public.memberships</code></td><td>PostgreSQL validates SQL function bodies at creation, so <code>0001</code> failed outright — <strong>the first migration would have failed on Supabase too</strong>. The helper functions moved to the end of <code>0002</code>, after the table they read.</td></tr>
+<tr><td>Package builds used <code>esbuild --bundle=false --outfile</code></td><td>Only the entry point was emitted; every sibling module was missing from <code>dist</code>, so the published artifacts were broken. Each package now builds as a bundle with <code>--packages=external</code>, which keeps dependencies external and inlines the package's own modules.</td></tr>
+<tr><td>Compose put the web build <code>args</code> at service level</td><td>The compose file failed validation outright. The arguments moved under <code>build:</code>, and the web Dockerfile now declares them so the API address reaches the bundle.</td></tr>
+<tr><td>n8n pointed at a database Postgres never created</td><td>n8n crash-looped with <code>database "n8n" does not exist</code>. A one-shot <code>db-init</code> service now creates it before n8n starts, and it is idempotent so repeated runs are safe.</td></tr>
+<tr><td>Both images were built on <code>node:20-alpine</code></td><td>The API container crash-looped: <code>Node.js detected but native WebSocket not found</code>, because <code>@supabase/supabase-js</code> requires Node 22+. Both images moved to <code>node:22-alpine</code>, and the engine requirement moved to Node 22.</td></tr>
+<tr><td>Prometheus could not authenticate against <code>/metrics</code></td><td>The scrape target reported <code>down</code> while the API was perfectly healthy, because the metrics endpoint requires a bearer token. A <code>metrics-token-init</code> service now writes the token into a shared volume that Prometheus reads via <code>bearer_token_file</code>.</td></tr>
+<tr><td>Compose interpolated <code>$METRICS_AUTH_TOKEN</code> at parse time</td><td>The token file was written empty, so the scrape still failed. Compose expands <code>$VAR</code> in command strings, so the variable is now escaped as <code>$$METRICS_AUTH_TOKEN</code> and resolved inside the container.</td></tr>
+<tr><td>Compose hard-coded every host port</td><td>The stack could not start on a machine where Redis or Postgres was already listening. All seven host ports are now environment-driven with the previous values as defaults.</td></tr>
+</table>
+
+<h2 id="next">9. What is next</h2>
+
+<h3>Immediate — make the remaining foundation provable</h3>
+<ol>
+  <li><strong>Apply the migrations to a live Supabase project</strong> and confirm the <code>auth</code> schema, roles and grants match what the local shim reproduced. The local run proved the SQL and the policies; Supabase provisions those objects itself, so the first apply should be rehearsed on a scratch project.</li>
+  <li><strong>Exercise the auth flow</strong> with a real Supabase Auth project: sign up, confirm, create a tenant, invite a second member, and confirm the role boundaries hold through the actual API routes.</li>
+  <li><strong>Import the 4 n8n workflow definitions</strong> into the running n8n instance, activate them and confirm each webhook path responds. An inactive workflow fails silently, so activation belongs on the release checklist.</li>
+  <li><strong>Provision a Grafana data source and dashboards</strong> against the Prometheus instance that is already collecting API metrics.</li>
+</ol>
+
+<h3>Then — first real integration</h3>
+<ol>
+  <li><strong>Pick one low-friction platform first.</strong> X (no app review, pay-per-usage) or WhatsApp Cloud API are the fastest paths to a genuinely verified adapter. Meta is the most valuable but the slowest to approve.</li>
+  <li><strong>Replace the generic direct adapter's endpoint guesses with real, tested endpoints</strong> for that platform and flip its <code>verificationStatus</code> to <code>verified</code> only after a live call succeeds.</li>
+  <li><strong>Connect one model provider</strong> end to end — DeepSeek or MiniMax are the cheapest first choices — and confirm an agent can propose a tool call that the guard accepts and the executor performs.</li>
+  <li><strong>Run one job through Redis and n8n</strong> so the approval loop is proven outside the API, not just at the queue boundary.</li>
+</ol>
+
+<h3>Then — first agent, end to end</h3>
+<ol>
+  <li>Implement a single agent (content creation) against the existing registry, guard and executor contracts, rather than all eight at once.</li>
+  <li>Add the agent-facing dashboard surface to the web console: propose → guard verdict → approval → execution → audit.</li>
+  <li>Add per-tenant policy editing, quota display and spend-cap configuration in the UI.</li>
+</ol>
+
+<h3>Deferred by design</h3>
+<p>Media storage, campaign optimisation, reporting generation and the remaining seven agents stay unimplemented until the one-agent path is proven against a live platform with real credentials. Nothing in this scaffold pretends to do work it has not been shown to do.</p>
+
+<h2 id="run">10. How to run</h2>
+
+<h3>Local prerequisites</h3>
+<p>Node 22+, pnpm 10.34+, and a Supabase project (URL, anon key, service role key) for the hosted data platform. Docker is needed for the local stack. Full detail in <code>docs/SETUP.md</code>.</p>
+
+<pre><code># install
+pnpm install
+
+# environment
+cp .env.example .env    # then fill in Supabase, Redis, n8n and provider values
+
+# gates
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+
+# infrastructure-level checks (each starts and cleans up its own container)
+./scripts/verify-infrastructure.sh   # migrations + tenant isolation on real PostgreSQL
+./scripts/verify-queues.sh           # BullMQ round trip on a real Redis
+
+# run
+pnpm dev               # turbo: API on :4000, web on :5173
+
+# full stack
+docker compose -f infrastructure/docker/docker-compose.yml up -d</code></pre>
+
+<h3>Smoke check</h3>
+<pre><code>curl http://localhost:4000/health    # {"status":"ok",...}
+curl http://localhost:4000/metrics   # Prometheus exposition
+curl http://localhost:4000/ready     # 200 when Postgres + n8n reachable, else 503</code></pre>
+
+<p class="footer">mediatic — Project Zero Completion Report — generated 2026-12-02 — scaffold complete, integrations intentionally unverified</p>
+
+</div>
+</body>
+</html>

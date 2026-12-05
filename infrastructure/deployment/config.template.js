@@ -1,0 +1,1 @@
+window.MEDIATIC_CONFIG = window.MEDIATIC_CONFIG || {};

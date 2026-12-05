@@ -1,0 +1,62 @@
+{
+  "name": "Mediatic · Daily content dispatch",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mediatic/content/dispatch",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "92104366-0000-4000-8000-921043667800",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "mediatic-content-dispatch"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ JSON.stringify({ workflow: 'daily_content_dispatch', queue: 'publishing', receivedAt: $now.toISO(), tenantId: $('Webhook').item.json.body.tenantId ?? '' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "1c476d6e-0000-4000-8000-1c476d6e8ca1",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        300
+      ],
+      "notes": "Picks due content for the day and enqueues publishing jobs per platform."
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

@@ -1,0 +1,20 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: mediatic-api
+    metrics_path: /metrics
+    # The API protects /metrics with a bearer token in every environment that
+    # sets METRICS_AUTH_TOKEN. The token is written into a shared volume by the
+    # metrics-token-init service and mounted here.
+    bearer_token_file: /etc/prometheus-token/metrics-token
+    static_configs:
+      - targets: ["api:4000"]
+        labels:
+          service: mediatic-api
+          environment: ${APP_ENV:-development}
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

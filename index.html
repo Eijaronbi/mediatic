@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mediatic — report index</title>
+<meta name="description" content="Index of every mediatic deliverable: technical research, project zero completion, website and console report, and the repository documentation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f4f1ea;
+    --paper-2: #fbf9f5;
+    --ink: #16130f;
+    --ink-2: #46403a;
+    --ink-3: #7b736a;
+    --accent: #d23f22;
+    --rule: #d9d3c7;
+    --rule-strong: #b9b1a3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: Archivo, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .eyebrow {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  header.top { border-bottom: 1px solid var(--rule); background: var(--paper-2); }
+  header.top .wrap { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; min-height: 62px; }
+  .brand b { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 26px; }
+  .brand span { font-family: "JetBrains Mono", monospace; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-3); margin-left: 10px; }
+  .hero { padding: 76px 0 40px; }
+  .hero h1 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: clamp(40px, 6.5vw, 72px); line-height: 1.04; margin: 12px 0 18px; max-width: 18ch; }
+  .hero h1 em { font-style: italic; color: var(--accent); }
+  .lede { max-width: 60ch; font-size: 17px; color: var(--ink-2); }
+  .meta { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--rule); background: var(--paper-2); margin-top: 30px; }
+  .meta div { flex: 1 1 170px; padding: 14px 16px; border-right: 1px solid var(--rule); }
+  .meta div:last-child { border-right: 0; }
+  .meta .k { font-family: "JetBrains Mono", monospace; font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--ink-3); }
+  .meta .v { font-size: 20px; font-family: "Instrument Serif", Georgia, serif; }
+  h2 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 30px; margin: 54px 0 4px; }
+  .rule { border: 0; border-top: 1px solid var(--rule); margin: 0 0 26px; }
+  .docs { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; margin: 26px 0 8px; }
+  .doc { background: var(--paper-2); border: 1px solid var(--rule); padding: 22px; text-decoration: none; color: inherit; display: block; transition: border-color .15s ease, transform .15s ease; }
+  .doc:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .doc .kind { font-family: "JetBrains Mono", monospace; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+  .doc h3 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 25px; margin: 8px 0 8px; }
+  .doc p { font-size: 14px; color: var(--ink-2); margin: 0 0 12px; }
+  .doc .path { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--ink-3); }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-family: "JetBrains Mono", monospace; font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; border-bottom: 1px solid var(--rule-strong); }
+  tbody tr:last-child td { border-bottom: 0; }
+  a { color: var(--accent); }
+  code { font-family: "JetBrains Mono", monospace; font-size: 12.5px; background: #ece7dc; padding: 1px 5px; border-radius: 3px; }
+  footer { padding: 44px 0 56px; border-top: 1px solid var(--rule); color: var(--ink-3); font-size: 13px; margin-top: 50px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><b>mediatic</b><span>deliverable index</span></div>
+    <div class="eyebrow">AI marketing & advertising operating system</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section class="hero">
+    <div class="eyebrow">Reports and documentation · 2026-12-04</div>
+    <h1>Everything built for <em>mediatic</em>, in one place.</h1>
+    <p class="lede">
+      Three reports, one documentation set and the live product. The research report explains the platform design
+      and the API landscape it was built against; the Project Zero report proves the foundation and infrastructure;
+      the website report documents the product site, the operator console wired to the running backend, and the
+      account connection flow that makes the platform plug-and-play once the provider keys arrive.
+    </p>
+    <div class="meta">
+      <div><div class="k">Reports</div><div class="v">3</div></div>
+      <div><div class="k">Documentation files</div><div class="v">5</div></div>
+      <div><div class="k">Compose services</div><div class="v">13</div></div>
+      <div><div class="k">Gates passing</div><div class="v">4 / 4</div></div>
+      <div><div class="k">Tests passing</div><div class="v">61 / 61</div></div>
+    </div>
+  </section>
+
+  <h2>Reports</h2>
+  <hr class="rule">
+  <div class="docs">
+    <a class="doc" href="./docs/WEBSITE_REPORT.html">
+      <div class="kind">Report · 2026-12-04</div>
+      <h3>Website, console & connections</h3>
+      <p>The product site and the authenticated console: design system, live backend wiring, the six console flows, the OAuth and API-key connection flow, the defects found in review and the browser evidence behind them.</p>
+      <div class="path">docs/WEBSITE_REPORT.html</div>
+    </a>
+    <a class="doc" href="./docs/PROJECT_ZERO_REPORT.html">
+      <div class="kind">Report · 2026-12-02</div>
+      <h3>Project Zero completion</h3>
+      <p>The production foundation: four automated gates, four infrastructure checks against real services, tenant isolation, queues, monitoring and the explicit list of what is not verified.</p>
+      <div class="path">docs/PROJECT_ZERO_REPORT.html</div>
+    </a>
+    <a class="doc" href="./docs/api-research-report.html">
+      <div class="kind">Research · technical</div>
+      <h3>Platform & API research</h3>
+      <p>The landscape research behind the build: ad and social platform APIs, aggregators, model vendors, agent orchestration patterns and the resulting architecture decisions.</p>
+      <div class="path">docs/api-research-report.html</div>
+    </a>
+  </div>
+
+  <h2>Documentation</h2>
+  <hr class="rule">
+  <table>
+    <thead><tr><th>Document</th><th>Contents</th></tr></thead>
+    <tbody>
+      <tr><td><a href="./docs/SETUP.md">SETUP.md</a></td><td>Local stack bring-up, the development identity gateway, seeding, the verification scripts and the plug-and-play go-live checklist for every provider.</td></tr>
+      <tr><td><a href="./docs/DEPLOYMENT.md">DEPLOYMENT.md</a></td><td>Container topology, environment variables, runtime configuration, migrations and the n8n workflow import step.</td></tr>
+      <tr><td><a href="./docs/ARCHITECTURE.md">ARCHITECTURE.md</a></td><td>Tenant model, agent runtime, approval gates, queue topology and data flow.</td></tr>
+      <tr><td><a href="./docs/SECURITY.md">SECURITY.md</a></td><td>Multi-tenancy, RLS, credential custody, audit trail and threat surface.</td></tr>
+      <tr><td><a href="./docs/AGENT_REGISTRY.md">AGENT_REGISTRY.md</a></td><td>The eight registered agent roles, their tool policies and implementation status.</td></tr>
+      <tr><td><a href="./README.html">README.html</a></td><td>The repository readme: what mediatic is, the stack, the layout and how to run it.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>The product</h2>
+  <hr class="rule">
+  <p>
+    The marketing site and the operator console are served from one origin next to the API, and every number they
+    show is read from the running backend. The published sandbox instance answers on
+    <code>https://5173-agqvlrozkqrut2nihonakbex5q.instabox.tech</code>; the console sign-in uses the seeded
+    development operator account.
+  </p>
+  <table>
+    <thead><tr><th>Surface</th><th>What it does</th><th>Verified by</th></tr></thead>
+    <tbody>
+      <tr><td>Marketing site</td><td>Platform story, live agent roster, provider catalogue, governance model, service status</td><td>Browser capture against the published URL</td></tr>
+      <tr><td>Operator console</td><td>Overview, agents, integrations, approvals, workflows, settings</td><td>Six flows driven in Playwright, zero console errors</td></tr>
+      <tr><td>API</td><td>Fastify + PostgREST + Postgres 16 + Redis/BullMQ + n8n</td><td><code>scripts/verify-web-connections.sh</code> through the web origin</td></tr>
+      <tr><td>Automation</td><td>Four n8n workflows generated from the API catalogue, imported and published</td><td><code>scripts/import-n8n-workflows.sh</code>, 4/4 webhooks 200</td></tr>
+    </tbody>
+  </table>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    mediatic · deliverables index · source of truth: the repository at <code>/mnt/sdcard/twitter/mediatic</code>
+  </div>
+</footer>
+
+</body>
+</html>

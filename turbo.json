@@ -1,0 +1,84 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "ui": "stream",
+  "globalEnv": [
+    "NODE_ENV",
+    "APP_ENV",
+    "LOG_LEVEL",
+    "SUPABASE_URL",
+    "SUPABASE_ANON_KEY",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "REDIS_URL",
+    "N8N_BASE_URL",
+    "N8N_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "ENCRYPTION_KEY",
+    "ALLOWED_ORIGINS",
+    "API_BASE_URL",
+    "WEB_BASE_URL",
+    "OAUTH_REDIRECT_BASE_URL",
+    "OAUTH_ENDPOINT_OVERRIDES",
+    "META_APP_ID",
+    "META_APP_SECRET",
+    "META_GRAPH_VERSION",
+    "META_AD_ACCOUNT_ID",
+    "GOOGLE_OAUTH_CLIENT_ID",
+    "GOOGLE_OAUTH_CLIENT_SECRET",
+    "GOOGLE_ADS_DEVELOPER_TOKEN",
+    "GOOGLE_ADS_LOGIN_CUSTOMER_ID",
+    "TIKTOK_CLIENT_KEY",
+    "TIKTOK_CLIENT_SECRET",
+    "LINKEDIN_CLIENT_ID",
+    "LINKEDIN_CLIENT_SECRET",
+    "LINKEDIN_ORGANIZATION_ID",
+    "X_API_KEY",
+    "X_API_SECRET",
+    "X_BEARER_TOKEN",
+    "PINTEREST_APP_ID",
+    "PINTEREST_APP_SECRET",
+    "REDDIT_CLIENT_ID",
+    "REDDIT_CLIENT_SECRET",
+    "SNAP_CLIENT_ID",
+    "SNAP_CLIENT_SECRET",
+    "WHATSAPP_PHONE_NUMBER_ID",
+    "WHATSAPP_BUSINESS_ACCOUNT_ID",
+    "WHATSAPP_ACCESS_TOKEN",
+    "AYRSHARE_API_KEY",
+    "UPLOAD_POST_API_KEY",
+    "NANGO_SECRET_KEY",
+    "NANGO_INTEGRATION_ID"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
+    "typecheck": {
+      "dependsOn": [
+        "^typecheck"
+      ],
+      "outputs": []
+    },
+    "lint": {
+      "dependsOn": [
+        "^lint"
+      ],
+      "outputs": []
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "start": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": [
+        "build"
+      ]
+    }
+  }
+}

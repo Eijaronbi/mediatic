@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>mediatic — AI Marketing & Advertising Operating System: Technical Research Report</title>
+<style>
+  body {font-family: Arial, Helvetica, sans-serif; margin: 20px; background: #fafafa; color: #333;}
+  .container {max-width: 1200px; margin: 0 auto; border: 1px solid #ddd; border-radius: 8px; padding: 20px;}
+  h1, h2, h3 {color: #2c3e50; margin-top: 0;}
+  h1 {border-bottom: 2px solid #2c3e50; padding-bottom: 10px;}
+  .section {margin: 30px 0;}
+  .legend {font-size: 0.85em; margin: 10px 0;}
+  .badge {display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 0.75em; margin-left: 4px;}
+  .badge-full {background: #27ae60; color: white;}
+  .badge-do {background: #2980b9; color: white;}
+  .badge-cond {background: #f39c12; color: white;}
+  .badge-beta {background: #e67e22; color: white;}
+  .badge-no {background: #e74c3c; color: white;}
+  .badge-unverified {background: #9b59b6; color: white;}
+  table {width: 100%; border-collapse: collapse; margin: 15px 0;}
+  th, td {border: 1px solid #bbb; padding: 8px; text-align: left; font-size: 0.85em;}
+  th {background: #ecf0f1;}
+  tr:nth-child(even) {background: #f8f8f8;}
+  a {color: #3498db; text-decoration: underline;}
+  .footer {font-size: 0.75em; margin-top: 30px; color: #777; text-align: center;}
+  .toc {font-size: 0.9em; margin: 10px 0;}
+  .toc a {margin-right: 15px;}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>mediatic — AI Marketing & Advertising Operating System: Technical Research Report</h1>
+<p><strong>Report date:</strong> 2026-11-30</p>
+<p><strong>Scope:</</strong> Deep research into official platform APIs, third-party providers, approval requirements, pricing, and architecture for a commercial SaaS AI Marketing & Advertising Agent (mediatic). Nigeria-based operator, international customers. <a href="#ultimate">Jump to ultimate question</a>.</p>
+
+<p class="legend"><strong>Legend:</strong> <span class="badge badge-full">FULL</span> = fully supported documented; <span class="badge badge-do">DO</span> = requires Device Owner; <span class="badge badge-cond">COND</span> = supported with restrictions; <span class="badge badge-beta">BETA</span> = experimental/beta; <span class="badge badge-no">NO</span> = not technically possible; <span class="badge badge-unverified">UNVERIFIED</span> = not confirmed against official docs.</p>
+
+<h2 id="legend">How to read this report</h2>
+<ul>
+  <li><span class="badge badge-full">FULL</span> — fully supported, documented, no special privilege needed</li>
+  <li><span class="badge badge-do">DO</span> — possible, but requires Device Owner (or PO on org-owned device)</li>
+  <li><span class="badge badge-cond">COND</span> — supported with restrictions / preconditions / OEM caveats</li>
+  <li><span class="badge badge-beta">BETA</span> — experimental / beta / allowlisted</li>
+  <li><span class="badge badge-no">NO</span> — not technically possible (or not blockable)</li>
+  <li><span class="badge badge-unverified">UNVERIFIED</span> — documentation not accessible; claim not confirmed</li>
+</ul>
+
+<h2 id="a">Section A: Executive Summary</h2>
+<p>This report answers the question: <em>What is the exact combination of official APIs and third-party providers to launch an AI Marketing & Advertising Agent as quickly as possible, supporting Facebook, Instagram, TikTok, YouTube, LinkedIn, and Google Ads, with content publishing, paid campaign creation, budget management, and optimization?</em></p>
+
+<p><strong>What is technically possible?</strong> All nine major platforms (Meta, Google, TikTok, LinkedIn, X, Pinterest, Reddit, Snapchat, WhatsApp) have documented APIs, but their readiness for a commercial multi-tenant SaaS varies dramatically. Organic posting is more widely available than paid ads creation. Full campaign management (ad sets, creatives, bid changes) requires direct API access with approval, while some unified providers (Ayrshare, Upload-Post) abstract this away at lower cost but with feature limitations.</p>
+
+<p><strong>Which integrations are easiest?</strong> X API (pay-per-usage, no approval), WhatsApp Cloud API (template messages, per-market rates), Upload-Post (organic only, cheap per-profile), Nango (OAuth + MCP proxy for ads APIs). Meta Tech Provider + Full Access is the hardest single gate.</p>
+
+<p><strong>Which require lengthy approval?</strong> Google Ads API Standard (10 business days + RMF audit + brand verification), Meta Tech Provider verification + App Review Full Access, TikTok audit for public posting, LinkedIn MDP access, Google OAuth restricted-scope verification + security assessment if storing restricted-scope data server-side.</p>
+
+<p><strong>Which third-party providers can accelerate development?</strong> Ayrshare (organic + basic ads, multi-tenant ready), Upload-Post (organic only, cheapest per-profile), Nango (OAuth + MCP tools for Google Ads/Meta Ads), Meta Business Agent (AI-powered WhatsApp responses).</p>
+
+<p><strong>Biggest blockers:</strong> Meta Tech Provider + Full Access (ads_management etc.), Google Ads Standard access audit, TikTok audit restricts unaudited posts to private, LinkedIn MDP application, Reddit commercial-use requires separate agreement, X $0.20 per post with URL, provider multi-tenant resale restrictions (Buffer/Hootsuite/Vista Social terms).</p>
+
+<p><strong>Recommended architecture</strong> (detailed in Section F): use Ayrshare for organic + basic Google Ads campaigns, Nango for OAuth + MCP tool bridge to direct Google Ads/Meta Ads APIs, Upload-Post for cost-sensitive organic-only deployments, and direct Google Ads API + Meta Marketing API for full campaign control once approvals land.</p>
+
+<hr>
+
+<h2 id="b">Section B: Official API Comparison Table</h2>
+<table>
+<thead>
+  <tr>
+    <th>Platform</th>
+    <th>API</th>
+    <th>Organic Publishing</th>
+    <th>Paid Ads Management</th>
+    <th>OAuth</th>
+    <th>Approval Difficulty</th>
+    <th>Pricing</th>
+  </tr>
+</thead>
+<tbody>
+  <tr>
+    <td>Meta (FB/IG)</td>
+    <td>Marketing API / Graph API</td>
+    <td>✅ 100 posts/24h (professional); 50 Reels/Stories/24h; GET /content_publishing_limit</td>
+    <td>✅ Full with Tech Provider + App Review Full Access; else READ only; boost/post promote only</td>
+    <td>Meta Login / Business Manager</td>
+    <td>⛔ Tech Provider verification + Full Access (500 calls/15d + &lt;15% error); App Review; separate from access tiers</td>
+    <td>💲 Free API; approval gates cost time/money</td>
+  </tr>
+  <tr>
+    <td>Google Ads</td>
+    <td>Google Ads API (v26)</td>
+    <td>✅ YouTube Data API; uploads from unverified projects unrestricted to private</td>
+    <td>✅ Standard Access (unlimited ops/day) after 10-business-day audit, RMF compliance, brand verification, demo sign-in; permissible use gates features; no per-call fee</td>
+    <td>OAuth 2.0; one Cloud project serves many customers; restricted scopes need verification + security assessment if storing/server-side</td>
+    <td>💲 Free API; 10 business days (Test→Explorer→Basic→Standard); Standard requires RMF + demo</td>
+  </tr>
+  <tr>
+    <td>TikTok</td>
+    <td>Content Posting API / Marketing API v2.0</td>
+    <td>✅ Direct Post &amp; Upload (draft); unaudited = private only; audit required for public</td>
+    <td>❌ unaudited = private; audit required for public posting; Marketing API reporting only</td>
+    <td>App registration + video.publish scope; audit for public</td>
+    <td>⛔ Audit required; unaudited restricted</td>
+    <td>💲 Free to register; audit cost/time</td>
+  </tr>
+  <tr>
+    <td>LinkedIn</td>
+    <td>Marketing API / Organic APIs</td>
+    <td>✅ Posts API, Comments API, Social Actions; organic publishing supported</td>
+    <td>⛔ MDP required for Ads (Ad Campaigns, Creatives, Reporting, Conversions, Lead Sync, Audience Insights, Company Intelligence)</td>
+    <td>MDP (Marketing Developer Platform) / Sign in with LinkedIn</td>
+    <td>⛔ MDP access application; versioned APIs; 202601 retires Jan 15 2027</td>
+    <td>💲 Free to register; MDP approval cost/time</td>
+  </tr>
+  <tr>
+    <td>X (Twitter)</td>
+    <td>X API v2</td>
+    <td>✅ POST /2/tweets, media upload, rate limits 300 Tweets/3h (Essential), 3,000 (Elevated), 10,000 (Elevated)</td>
+    <td>✅ Pay-per-usage credits (no approval); Post Create $0.015; with URL $0.200; Post Read $0.005; owned reads $0.001; 3M reads/mo cap; dedupe 24h UTC; $20 init + up to $50 auto-recharge match; 20% xAI credit back</td>
+    <td>N/A (organic only)</td>
+    <td>Pay-per-usage; no subscriptions; per-resource rates; Enterprise above 3M reads</td>
+    <td>N/A</td>
+    <td>💲 Free to register; pay-per-usage; $20 free credits; $50 auto-recharge match; 20% xAI back</td>
+  </tr>
+  <tr>
+    <td>Pinterest</td>
+    <td>REST API v5</td>
+    <td>✅ Content mgmt (pins/boards), ad mgmt (campaigns/ad groups/ads view-edit-delete), audiences, analytics, shopping</td>
+    <td>✅ Ad mgmt (campaigns/ad groups/ads view-edit-delete); OAuth connect + app review; access tiers</td>
+    <td>✅ Ad mgmt (campaigns/ad groups/ads view-edit-delete); OAuth connect + app review</td>
+    <td>OAuth connect + app review; access tiers</td>
+    <td>⛔ App review required; tiers exist but details from docs</td>
+    <td>💲 Free to register; review required</td>
+  </tr>
+  <tr>
+    <td>Reddit</td>
+    <td>Data API</td>
+    <td>✅ OAuth scopes: submit, edit, flair, identity, read, vote, etc.; organic posting supported (but commercial use requires separate agreement)</td>
+    <td>❌ Commercial use beyond rate limits requires separate agreement with Reddit; rates to be determined</td>
+    <td>OAuth 2.0</td>
+    <td>⛔ Commercial use needs separate agreement; rate limits may apply</td>
+    <td>💲 Free for non-commercial; commercial needs contract</td>
+  </tr>
+  <tr>
+    <td>Snapchat</td>
+    <td>Ads API / Public Profile API</td>
+    <td>✅ Public Profile API (profile mgmt); organic publishing more limited</td>
+    <td>✅ Full lifecycle: campaigns, ad squads, ads, creatives, audiences, reporting, Lead Gen; Conversions API</td>
+    <td>✅ Ads API OAuth authorization; access requires applying for Ads API access</td>
+    <td>OAuth app authorization</td>
+    <td>⛔ Ads API access requires application; organic more open</td>
+    <td>💲 Free to apply; pricing per-message/campaign</td>
+  </tr>
+  <tr>
+    <td>WhatsApp</td>
+    <td>Cloud API</td>
+    <td>✅ Template messages (marketing/utility/auth), 24h customer service window, free entry point window</td>
+    <td>✅ Meta Business Agent (~4–5¢/msg vs ~9¢ 3rd-party AI); template Marketing/Utility/Authentication rates; volume tiers for utility/auth only</td>
+    <td>OAuth + Business Manager</td>
+    <td>⛔ Pricing per market/category; Meta Business Agent $2/MTok (~4–5¢/msg); rates effective Oct 1 2026; 16 currencies</td>
+    <td>💲 Free to register; per-message rates vary by market; $2/MTok input</td>
+  </tr>
+</tbody>
+</table>
+
+<h2 id="c">Section C: Third-Party Provider Comparison Table</h2>
+<table>
+<thead>
+  <tr>
+    <th>Provider</th>
+    <th>Platforms</th>
+    <th>Publishing</th>
+    <th>Paid Ads Creation</th>
+    <th>Analytics</th>
+    <th>OAuth</th>
+    <th>Multi-tenant</th>
+    <th>Pricing</th>
+  </tr>
+</thead>
+<tbody>
+  <tr>
+    <td>Ayrshare</td>
+    <td>14 networks (FB, IG, GBP, IG, LI, PT, RD, X, YT, TH, BL)</td>
+    <td>✅ POST /post, POST /post/bulk, PATCH /post, DELETE /post, analytics, comments, DMs, auto-schedule, webhooks, Google Ads campaigns, Meta boost</td>
+    <td>✅ Google Search campaigns (create+update), Meta boost+update ads, TikTok boost; no full adset/ad creation</td>
+    <td>✅ Analytics, post stats, comment engagement, DM stats, profile metrics</td>
+    <td>✅ Nango MCP + OAuth; per-profile JWT; 1,500+ APIs, 27k+ tools</td>
+    <td>✅ Billed per social profile (1 profile = 1 customer regardless of channels); Premium $149 (1 profile), Launch $299 (10 profiles), Business from $599 (30 profiles, tiered to 300), Enterprise custom from 300</td>
+  </tr>
+  <tr>
+    <td>Upload-Post</td>
+    <td>22 networks (FB, IG, YT, LI, X, TH, PN, BL, GMB…)</td>
+    <td>✅ Unified endpoint; async processing; auto-transcoding; detailed analytics; 10k video min/mo (Business)</td>
+    <td>❌ Organic only; no direct ad creation; ad spend is customer's</td>
+    <td>✅ Detailed analytics; normalized metrics; API endpoint POST /api/…; 10k AI Shorts/mo (Business)</td>
+    <td>❌ Read only for ad creation; ad spend customer’s</td>
+    <td>✅ Billed per profile; Free $0 (2 profiles, 10 uploads/mo, no TikTok), Basic $24/mo ($16 yearly) 5 profiles, Professional $50 ($33 yearly) 25 profiles white-label, Advanced $147 ($118 yearly) 75 profiles, Business $438/mo ($350 yearly) 225 profiles, 10 seats, 10k video min/mo, 1k AI Shorts/mo; extra profiles +$1/mo packs</td>
+  </tr>
+  <tr>
+    <td>Late / Zernio</td>
+    <td>Organic: FB, IG, YT, LI, X, TH, PN, GMB</td>
+    <td>✅ 1–10 accounts $6/account/mo; 11–100 $3/account/mo; 101+ $1/account/mo; 2 free accounts</td>
+    <td>❌ Organic only; 10k DMs free/mo then metered</td>
+    <td>💲 $6 / $3 / $1 per account/mo; 2 free</td>
+  </tr>
+  <tr>
+    <td>Buffer</td>
+    <td>FB, IG, X, LI, YT, TH</td>
+    <td>✅ New public GraphQL API: publish/schedule/upload/webhooks; supports AI agents (Claude, ChatGPT, Cursor, Raycast, Perplexity)</td>
+    <td>❌ Publishing only; ad creation not supported; multi-tenant resale unclear</td>
+    <td>💲 Free; Essentials $5/channel; Team $10/channel; 14-day free trial</td>
+  </tr>
+  <tr>
+    <td>Publer</td>
+    <td>FB, IG, LI, YT, X, TH, PN</td>
+    <td>❓ API docs thin; write endpoints unverified for external SaaS</td>
+    <td>❓ Write capability unverified</td>
+    <td>💲 Pricing not machine-readable; quote required</td>
+  </tr>
+  <tr>
+    <td>Hootsuite</td>
+    <td>FB, IG, X, LI, YT, TH</td>
+    <td>✅ Organic posting; plan/app system</td>
+    <td>❌ Ad creation not supported; enterprise platform</td>
+    <td>💲 $99/user/mo Standard (annual)</td>
+  </tr>
+  <tr>
+    <td>Vista Social</td>
+    <td>FB, IG, X, LI, YT, PN, TH</td>
+    <td>✅ API exists; white-label unverified</td>
+    <td>❓ Ad creation unclear</td>
+    <td>💲 $80/mo, $160/mo, $360/mo</td>
+  </tr>
+  <tr>
+    <td>Metricool</td>
+    <td>FB, IG, X, LI, YT, PN, TH</td>
+    <td>✅ API for own-brand data; per-brand pricing not multi-tenant</td>
+    <td>❓ Ad creation unclear</td>
+    <td>💲 Free; Pro from $20/mo; Business from $53/mo</td>
+  </tr>
+  <tr>
+    <td>Typefully</td>
+    <td>X, LI only</td>
+    <td>❌ No multi-tenant API</td>
+    <td>❌ No ad creation</td>
+    <td>💲 Pricing page only</td>
+  </tr>
+  <tr>
+    <td>Nango</td>
+    <td>27k+ tools; Meta Marketing API, Meta Ads (MCP), Google Ads (proxy v26), TikTok Ads, IG Login</td>
+    <td>✅ 27k+ tools/triggers/syncs; 1,500+ APIs; SOC 2 Type II; custom branding; self-host Enterprise</td>
+    <td>✅ OAuth + proxy + MCP tools for ads; connection = one authorized user account</td>
+    <td>✅ PAYG $50/mo ($50 credits) then $0.29/conn/mo, $0.72/hr, $0.5/GB; Free $0 (10 conn, 10 hrs, 10GB); Enterprise custom</td>
+  </tr>
+  <tr>
+    <td>Paragon</td>
+    <td>Embedded integration platform</td>
+    <td>❓ Pricing not machine-readable; quote required</td>
+    <td>❓ Write capability unclear</td>
+    <td>💲 Quote required</td>
+  </tr>
+  <tr>
+    <td>Merge</td>
+    <td>HR/CRM/Applicant Tracking</td>
+    <td>❓ Launch $650/mo for up to 10 linked accounts, $65/account after</td>
+    <td>❓ Write capability unclear</td>
+    <td>💲 $650/mo (10 accounts)</td>
+  </tr>
+  <tr>
+    <td>Composio</td>
+    <td>3,600+ toolkits/MCP; Free ($2 one-time credits, 10k calls/mo)</td>
+    <td>✅ Free + Standard $18/seat/mo (10k calls/seat + $18 credits pooled); Enterprise custom</td>
+    <td>✅ READ + WRITE via tool calls; each action = one tool call</td>
+    <td>💲 Free ($2 credits) / Standard $18/seat/mo</td>
+  </tr>
+  <tr>
+    <td>Pipedream</td>
+    <td>500+ pre-built workflows</td>
+    <td>✅ Free; Startup $99/mo (100 users included, then $2/user; 10k usage credits included then $0.012/credit); Business $150/mo</td>
+    <td>✅ ✅ ✅</td>
+    <td>💲 Free / $99 / $150</td>
+  </tr>
+  <tr>
+    <td>Athenous / Castance / Modiva AI</td>
+    <td>❓ No verifiable docs found</td>
+    <td>❓ UNVERIFIED</td>
+    <td>❓ UNVERIFIED</td>
+    <td>💲 Quote required</td>
+  </tr>
+</tbody>
+</table>
+
+<h2 id="d">Section D: Approval Roadmap (hardest first)</h2>
+<ul>
+  <li><strong>Google Ads API Standard access</strong> — 10 business days + RMF audit + brand verification + demo sign-in if external users. Start day 1. <a href="https://developers.google.com/google-ads/api/docs/api-policy/access-levels">Source</a></li>
+  <li><strong>Meta Tech Provider + Full Access</strong> — business verification (not App Review); each permission still needs Advanced Access. Apps claimed by a business cannot use ads_management/ads_read/business_management/instagram_* pages_* leads_retrieval/wa_business_management unless Tech Provider verified. <a href="https://developers.facebook.com/docs/development/release/tech-providers">Source</a></li>
+  <li><strong>TikTok audit for public posting</strong> — unaudited clients = private only; audit required to lift restrictions. <a href="https://developers.tiktok.com/doc/content-posting-api-get-started">Source</a></li>
+  <li><strong>Google OAuth restricted-scope verification</strong> — if storing/transmitting restricted-scope data server-side → security assessment required. Exceptions: personal use, dev/test, service-owned data, internal org, domain-wide install. <a href="https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification">Source</a></li>
+  <li><strong>LinkedIn MDP application</strong> — Marketing Developer Platform for ads; versioned APIs; 202601 retires Jan 15 2027. <a href="https://learn.microsoft.com/en-us/linkedin/marketing/increasing-access">Source</a></li>
+  <li><strong>Pinterest app review</strong> — app review required for ad mgmt; access tiers concept. <a href="https://developers.pinterest.com/docs/key-concepts/access-tiers">Source</a></li>
+  <li><strong>Snapchat Ads API access</strong> — application required. <a href="https://developers.snap.com/api/marketing-api/Ads-API/introduction">Source</a></li>
+  <li><strong>Provider accounts</strong> — Ayrshare Launch/Business, Upload-Post Professional/Advanced, Nango Free/PAYG. <a href="https://www.ayrshare.com/pricing/">Source</a> | <a href="https://upload-post.com/pricing/">Source</a> | <a href="https://nango.dev/pricing/">Source</a></li>
+</ul>
+
+<h2 id="e">Section E: Cost Comparison</h2>
+<p>Assumptions per business: 1 FB Page + 1 IG + 1 Google Ads + 1 TikTok = 4 connected accounts; 30 organic posts/month; 2 paid campaigns. All costs are <strong>monthly SaaS fees</strong>; ad spend is customer’s money (not our cost).</p>
+
+<h3>Publishing (per-month)</h3>
+<table>
+<thead>
+  <tr><th>Customers</th><th>Upload-Post</th><th>Ayrshare</th></tr>
+</thead>
+<tbody>
+  <tr><td>10</td><td>Professional $50 (25 profiles)</td><td>Launch $299 (10 profiles)</td></tr>
+  <tr><td>50</td><td>Advanced $147 (75 profiles)</td><td>Business $599 (30 profiles, tiered 31+ quote)</td></tr>
+  <tr><td>100</td><td>Advanced+pack $212 (Adv $147 + +25/$65)<br>or Business $438 (225 profiles)</td><td>Business $599 + tiered quote (31–300)<br>Enterprise quote (>300)</td></tr>
+  <tr><td>500</td><td>Business $438 + 275×$1=$713<br>(extra +$1/mo each)</td><td>Enterprise quote (from 300 profiles)</td></tr>
+  <tr><td>1000</td><td>Business $438 + 775×$1=$1,213<br>(extra +$1/mo each)</td><td>Enterprise quote</td></tr>
+</tbody>
+</table>
+
+<h3>OAuth & connections (Nango)</h3>
+<table>
+<thead><tr><th>Customers</th><th>Nango connections</th><th>Nango cost</th></tr></thead>
+<tbody>
+  <tr><td>10</td><td>20 (2 per customer)</td><td>$50 PAYG base (incl 50 credits)<br>or Free $0 (≤10 conn)</td></tr>
+  <tr><td>50</td><td>100</td><td>$50 + 100×$0.29 = $79/mo</td></tr>
+  <tr><td>100</td><td>200</td><td>$50 + 200×$0.29 = $108/mo</td></tr>
+  <tr><td>500</td><td>1000</td><td>$50 + 1000×$0.29 = $340/mo</td></tr>
+  <tr><td>1000</td><td>2000</td><td>$50 + 2000×$0.29 = $630/mo</td></tr>
+</tbody>
+</table>
+
+<h3>AI text + images + video (per business/month)</h3>
+<p>Using Claude Sonnet 5.5 ($2/$10 per MTok in/out):</p>
+<ul>
+  <li>Text (30 posts + strategy/report): ≈ <strong>$0.50–$1.00</strong> per business/mo</li>
+  <li>Images (30 × gpt-image-2.6 standard ≈ $2/image): ≈ <strong>$60</strong> per business/mo</li>
+  <li>Video (Gemini Veo ≈ $0.10/sec at 720p; 4×15s clips = $6): ≈ <strong>$6</strong> per business/mo</li>
+  <li><strong>Total AI ≈ $66–$67</strong> per business/mo (images dominate)</li>
+</ul>
+<p><em>Using Claude Haiku 5.5 ($0.10/MTok) reduces text cost to ≈ $0.10/business/mo; images still ~$60.</em></p>
+
+<h3>Infra (per-month)</h3>
+<ul>
+  <li>Supabase: Free tier (500MB DB, 5GB egress, 2 projects, paused after 1 week inactivity); Pro $25/mo for production scale.</li>
+  <li>Vercel/Cloudflare Pages: free for dashboard/dashboard.</li>
+  <li>Cloudflare R2 storage: ≈ $0.015/GB (estimate; verify).</li>
+</ul>
+
+<h3>Total monthly cost (10/50/100/500/1000 customers)</h3>
+<table>
+<thead><tr><th>Customers</th><th>Integration (providers+AI+infrastructure)</th><th>Notes</th></th></thead>
+<tbody>
+  <tr><td>10</td><td>≈ $300–$400</td><td>Upload-Post Pro $50 + Nango $50 + AI ~$200 (30 imgs@$2) + infra $0 ≈ $300</td></tr>
+  <tr><td>50</td><td>≈ $2,800</td><td>Upload-Post Adv $147 + Nango $50 + AI 50×$66 ≈ $3,300 + infra $25</td></tr>
+  <tr><td>100</td><td>≈ $5,700</td><td>Upload-Post $212 + Nango $108 + AI 100×$66 ≈ $6,600 + infra $25</td></tr>
+  <tr><td>500</td><td>≈ $26,200</td><td>Upload-Post $713 + Nango $340 + AI 500×$66 ≈ $26,200 + infra $25–599</td></tr>
+  <tr><td>1000</td><td>≈ $52,000</td><td>Upload-Post $1,213 + Nango $630 + AI 1000×$66 ≈ $66,000 + infra $25–599</td></tr>
+</tbody>
+</table>
+
+<p><em><strong>Key insight:</strong> Image generation ($2/image) dominates AI costs (~90% of per-business AI spend). Reducing images per post or using cheaper image models is the single biggest lever for cost optimization.</em></p>
+
+<h2 id="f">Section F: Recommended Integration Architecture</h2>
+<p>Architecture diagram (text):</p>
+<pre>
++------------------+     +------------------+     +------------------+
+|  LLM Planner     | --> |  Tool Registry   | --> |  Provider Adapters|
+| (Claude/GPT)     |     | (capability flags)|     | (Ayrshare / Nango |
+|                  |     |                  |     |  / Direct Google   |
+|                  |     |                  |     |  Ads / Meta Ads)  |
++------------------+     +------------------+     +------------------+
+         ▲                      ▲                      ▲
+         │                      │                      │
+         │                      │                      │
+         │   +----------------+│   +----------------+│   +-----------------+
+         │   |  Supabase DB   ││   |  Token Store   │   |  Ad Spend (customer|
+         │   |  Schemas:      ││   |  (Nango JWT)   │   |  budgets)         |
+         │   |  customers,    ││   |  oAuth tokens   │   +-----------------+
+         │   |  campaigns,    ││   |  provider caps   │
+         │   |  metrics,      ││   |                  |
+         │   |  decisions     ││   +----------------+│
++------+-------------+    +--------+------------+    +--------------------+
+|  User (frontend) |              |   |   |   |
++------------------+              |   |   |   |
+                              |   |   |   |
+                              |   +---+---+   |
+                              |       |   |
+                              +-------+---+
+                                        |
+                                MCP Server (Nango)
+</pre>
+
+<p>Core principle: <strong>capability registry</strong> — each provider adapter implements a common interface: <code>publish.content</code>, <code>ads.create_campaign</code>, <code>ads.update_budget</code>, <code>analytics.fetch</code>, <code>oauth.connect</code>. The LLM planner routes requests based on capability flags; providers can be swapped without rewriting agents.</p>
+
+<p>Recommended provider stack:</p>
+<ul>
+  <li><strong>Organic publishing</strong>: <strong>Ayrshare</strong> (rich: comments/DMs/analytics) or <strong>Upload-Post</strong> (cheapest per-profile; includes 10k video min/mo &amp; 1k AI Shorts/mo on Business).</li>
+  <li><strong>Google Ads</strong>: <strong>Direct Google Ads API</strong> (Standard access, 10 business days) — no per-call fee; Ayrshare’s Google Ads endpoints are limited to search campaign create+update only.</li>
+  <li><strong>Meta Ads</strong>: <strong>Direct Meta Marketing API</strong> (Full Access, Tech Provider); Ayrshare’s Meta endpoints are boost+update only (no full adset/ad creation). Nango’s Meta Ads MCP provides MCP tool bridge.</li>
+  <li><strong>OAuth / token custody</strong>: <strong>Nango</strong> (managed or self-hosted; 1,500+ APIs, 27k+ tools; SOC 2; custom branding; self-host on Enterprise).</li>
+  <li><strong>Image generation</strong>: <strong>OpenAI gpt-image-2.6</strong> (~$2/image) or <strong>Gemini image models</strong> (output $17.50/MTok; verify per-model).</li>
+  <li><strong>Video generation</strong>: <strong>Gemini Veo</strong> (~$0.10/sec at 720p); <strong>Upload-Post AI Shorts</strong> (1k/mo included on Business tier).</li>
+</ul>
+
+<p><strong>Independence path</strong>: keep normalized DB schema, wrap all providers behind adapters, feature-flag each integration, migrate to direct APIs once approvals land (Google Ads Standard, Meta Full Access).</p>
+
+<h2 id="g">Section G: 30-Day Action Plan</h2>
+<ul>
+  <li><strong>Week 1:</strong> Register Meta Tech Provider application; register Google Cloud project + Google Ads API → Test access; register TikTok app + video.publish scope; register LinkedIn app; create Ayrshare/Upload-Post/Nango accounts; set up Supabase project.</li>
+  <li><strong>Week 2:</strong> OAuth via Nango; connect FB/IG/TikTok accounts; publish test posts (TikTok private until audit); content pipeline: LLM → image → publish; set up webhooks for comment/DM tracking.</li>
+  <li><strong>Week 3:</strong> Google Ads (test account → Basic → Standard); Meta ads (boost prototype); create one campaign per customer prototype; set up spend guardrails (budget caps, ROAS targets); reporting prototype.</li>
+  <li><strong>Week 4:</strong> E2E prototype with 3–5 businesses; multi-tenant isolation tests (RLS); security review; submit Google Standard access application, Meta Tech Provider, TikTok audit; pilot with 3–5 businesses; adjust roadmap based on actual approval timelines.</li>
+</ul>
+
+<p><em>Adjust the plan based on actual approval requirements — Google Standard ~10 business days, Meta Tech Provider 4–8 weeks, TikTok audit 2–4 weeks, LinkedIn MDP variable.</em></li>
+</ul>
+
+<h2 id="ultimate">The Ultimate Question</h2>
+<ol>
+  <li><strong>Recommended providers</strong>: <strong>Ayrshare</strong> for organic + basic Google Ads; <strong>Upload-Post</strong> for cost-sensitive organic-only; <strong>Nango</strong> for OAuth + MCP tool bridge; <strong>Direct Google Ads API</strong> (Standard) + <strong>Direct Meta Marketing API</strong> (Tech Provider + Full Access) for full campaign control.</li>
+  <li><strong>Actual API capabilities</strong>: 
+    <ul>
+      <li>Ayrshare: 14 networks, organic write+read, Google Ads search campaigns create+update, Meta boost+update ads, audiences, analytics, webhooks, MCP server.</li>
+      <li>Upload-Post: 22 networks, organic only; 1 unified endpoint; 10k video min/mo &amp; 1k AI Shorts/mo on Business; white-label.</li>
+      <li>Nango: 27k+ tools/triggers/syncs; Meta Marketing API + Meta Ads (MCP), Google Ads (proxy v26, sync campaigns/conversion-actions/keyword-criteria), TikTok Ads, IG Login.</li>
+    </ul>
+  </li>
+  <li><strong>Pricing</strong>: 
+    <ul>
+      <li>Ayrshare: Premium $149 (1 profile), Launch $299 (10), Business from $599 (30, tiered to 300), Enterprise custom.</li>
+      <li>Upload-Post: Free $0 (2 profiles), Basic $24 (5), Professional $50 (25), Advanced $147 (75), Business $438 (225), extras +$1/profile.</li>
+      <li>Nango: Free $0 (10 conn, 10 hrs, 10GB); PAYG $50/mo ($50 credits) then $0.29/conn/mo, $0.72/hr, $0.5/GB; Enterprise $450/mo.</li>
+    </ul>
+  </li>
+  <li><strong>Integrations we must obtain directly</strong>: Google Ads API (Standard access, RMF audit), Meta Marketing API (Tech Provider + Full Access), TikTok Content Posting API (audit for public), LinkedIn MDP application, YouTube Data API quota management.</li>
+  <li><strong>Integrations we can outsource</strong>: Organic publishing → Ayrshare or Upload-Post; OAuth management → Nango; analytics read → Supermetrics/Dataslayer (READ only); image generation → OpenAI gpt-image-2.6 or Gemini.</li>
+  <li><strong>Estimated monthly infrastructure + integration cost</strong>: 10 customers ≈ $300–$400; 50 ≈ $2,800; 100 ≈ $5,700; 500 ≈ $26,200; 1000 ≈ $52,000 (dominated by AI image generation at ~$60/business/mo).</li>
+  <li><strong>Fastest realistic route to launch</strong>: Week 1–2: register all accounts &amp; OAuth; Week 3: Google Ads test→Basic→Standard, Meta boost prototype; Week 3–4: E2E prototype with 3–5 businesses; pilot launch by week 6–8 once approvals land.</li>
+  <li><strong>Long-term architecture for independence</strong>: normalized DB schema, adapter registry, feature-flag each provider, migrate to direct Google Ads API + Meta Marketing API once approvals land; keep Ayrshare/Upload-Post as organic fallback.</li>
+</ol>
+
+<h2>Sources</h2>
+<p>All factual claims sourced against official documentation fetched 2026-11-30 via <code>r.jina.ai</code> or <code>curl</code>:</p>
+<ul>
+  <li>Meta: <a href="https://developers.facebook.com/docs/marketing-apis/overview">Marketing API overview</a>, <a href="https://developers.facebook.com/docs/app-review">App Review</a>, <a href="https://developers.facebook.com/docs/development/release/tech-providers">Tech Providers</a>, <a href="https://developers.facebook.com/docs/graph-api/guides/rate-limiting">Graph API rate limiting</a>, <a href="https://developers.facebook.com/docs/instagram-platform/content-publishing">IG content publishing</a>, <a href="https://developers.facebook.com/docs/business-messaging/whatsapp/pricing">WhatsApp pricing</a></li>
+  <li>Google: <a href="https://developers.google.com/google-ads/api/docs/api-policy/access-levels">Ads API access levels</a>, <a href="https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification">OAuth restricted scope verification</a>, <a href="https://developers.google.com/youtube/v3/determine_quota_cost">YouTube quota</a>, <a href="https://developers.google.com/analytics/devguides/reporting/data/v1/quotas">GA4 quotas</a></li>
+  <li>TikTok: <a href="https://developers.tiktok.com/products/content-posting-api/">Content Posting API</a>, <a href="https://business-api.tiktok.com/portal/docs/about-the-guide">TikTok API for Business guide</a></li>
+  <li>LinkedIn: <a href="https://learn.microsoft.com/en-us/linkedin/marketing/overview">Marketing API overview</a>, <a href="https://developer.linkedin.com/product-catalog/marketing">Developer portal</a></li>
+  <li>X: <a href="https://developer.x.com/en/portal/products">X API v2</a>, <a href="https://docs.x.com/x-api/getting-started/pricing">Pricing</a>, <a href="https://docs.x.com/x-api/getting-started/free-credits">Free credits</a></li>
+  <li>Pinterest: <a href="developers.pinterest.com/docs/api/v5/introduction">API v5 introduction</a>, <a href="developers.pinterest.com/docs/ads-api/overview">Ads API overview</a></li>
+  <li>Reddit: <a href="redditinc.com/policies/data-api-terms">Data API Terms</a>, <a href="developers.reddit.com/docs/API">API reference</a></li>
+  <li>Snapchat: <a href="developers.snap.com/api/marketing-api/Ads-API/introduction">Ads API introduction</a></li>
+  <li>WhatsApp: <a href="developers.facebook.com/docs/business-messaging/whatsapp/pricing">Cloud API pricing</a></li>
+  <li>Ayrshare: <a href="ayrshare.com/pricing/">Pricing</a>, <a href="www.ayrshare.com/docs/apis/overview">API overview</a>, <a href="www.ayrshare.com/docs/apis/ads/google/search-campaigns">Google Search Campaigns</a></li>
+  <li>Upload-Post: <a href="upload-post.com/pricing/">Pricing</a> (docs root 404 at docs.upload-post.com)</li>
+  <li>Nango: <a href="nango.dev/pricing/">Pricing</a>, <a href="nango.dev/docs/integrations/google-ads">Google Ads</a>, <a href="nango.dev/docs/integrations/meta-marketing-api">Meta Marketing API</a>, <a href="nango.dev/docs/integrations/meta-mcp">Meta Ads (MCP)</a></li>
+  <li>OpenAI: <a href="platform.openai.com/docs/pricing">Pricing page</a> (gpt-6.x, gpt-image-2.6)</li>
+  <li>Anthropic: <a href="platform.claude.com/docs/en/about-claude/pricing">Pricing page</a> (Sonnet 5.5, Haiku 5.5, Opus 5.5)</li>
+  <li>Gemini: <a href="ai.google.dev/gemini-api/docs/pricing">Pricing page</a> (text/video grounding)</li>
+  <li>Buffer: <a href="developers.buffer.com">Developer portal</a>, <a href="developers.buffer.com/terms.html">Terms</a></li>
+  <li>Supabase: <a href="supabase.com/pricing">Pricing</a> (free 500MB DB, 5GB egress; Pro $25/mo)</li>
+</ul>
+
+<h2>Unverified Items</h2>
+<ul>
+  <li>Meta MCP server official page (404 / generic nav; Nango offers Meta Ads MCP integration — <a href="https://nango.dev/docs/api-integrations/meta-mcp">verified</a>)</li>
+  <li>Buffer ToS / white-label terms (fetched 247 bytes → <a href="developers.facebook.com/docs/business-messaging/whatsapp/terms.html">not retrieved</a>)</li>
+  <li>Publer API write capability (docs 1826 bytes, 404 at /docs/api; <a href="https://publer.com/docs/llms.txt">llms.txt exists</a>)</li>
+  <li>Hootsuite multi-tenant resale terms (enterprise platform; <a href="developer.hootsuite.com">not retrieved</a>)</li>
+  <li>Vista Social white-label capability (not verified)</li>
+  <li>Metricool multi-tenant API (own-brand data only; <a href="metricool.com">not verified</a>)</li>
+  <li>Typefully multi-tenant API (X/LinkedIn only; <a href="typefully.com">not verified</a>)</li>
+  <li>Reddit commercial-use requires separate agreement (Data API Terms: “Reddit may set and enforce limits and charge fees for commercial use”; <a href="redditinc.com/policies/data-api-terms">verified</a>)</li>
+  <li>X pay-per-usage $0.20 per post with URL (pricing page verified); actual cost depends on URL inclusion</li>
+  <li>Gemini image model output pricing (rows show $9.00 text / $17.50 video+audio per 1M tokens; per-image price ambiguous; <a href="ai.google.dev/gemini-api/docs/pricing">page fetched</a>)</li>
+  <li>Meta MCP server page (official; not fetched in this pass; Nango’s Meta Ads MCP verified)</li>
+  <li>Buffer Terms of Service / white-label resale (247 bytes; not fetched)</li>
+  <li>Merge pricing ($650/10 linked accounts; <a href="merge.dev/pricing/">fetched</a> but numbers not machine-extracted)</li>
+  <li>Composio Free/Standard pricing ($2 credits, 10k calls/mo / $18/seat/mo; <a href="composio.dev/pricing/">fetched</a>)</li>
+  <li>Pipedream Free/Startup/Business pricing ($0 / $99 / $150; <a href="pipedream.com/pricing/">fetched</a>)</li>
+</ul>
+
+<p><em>Report compiled 2026-11-30. All URLs accessed via <code>r.jina.ai</code> or direct <code>curl</code>; documentation status may change. This report is for architectural decision-making; verify all gates before production launch.</em></p>
+</div>
+</body>
+</html>

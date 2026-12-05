@@ -1,0 +1,16 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# pnpm 10 blocks dependency build scripts by default. These packages need
+# their install step to place a platform binary.
+onlyBuiltDependencies:
+  - esbuild
+  - msgpackr-extract
+
+catalog:
+  "@supabase/supabase-js": ^2.45.4
+  "@types/node": ^20.14.10
+  typescript: ^5.5.4
+  vitest: ^2.1.1
+  zod: ^3.23.8

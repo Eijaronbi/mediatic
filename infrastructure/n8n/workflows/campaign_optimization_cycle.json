@@ -1,0 +1,62 @@
+{
+  "name": "Mediatic · Campaign optimization cycle",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mediatic/campaigns/optimize",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "24a332b1-0000-4000-8000-24a332b131e2",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "mediatic-campaigns-optimize"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ JSON.stringify({ workflow: 'campaign_optimization_cycle', queue: 'agent-runs', receivedAt: $now.toISO(), tenantId: $('Webhook').item.json.body.tenantId ?? '' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "9be7854c-0000-4000-8000-9be7854c6e42",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        300
+      ],
+      "notes": "Reads campaign performance and proposes budget changes for approval."
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

@@ -1,0 +1,35 @@
+groups:
+  - name: mediatic-api
+    rules:
+      - alert: ApiHighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "mediatic API 5xx rate above 5%"
+          description: "The API is returning server errors at {{ $value | humanizePercentage }} of requests."
+
+      - alert: ApiHighLatency
+        expr: histogram_quantile(0.95, rate(mediatic_http_request_duration_seconds_bucket[5m])) > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "mediatic API p95 latency above 2s"
+
+      - alert: AgentRunFailures
+        expr: rate(mediatic_agent_runs_total{status="failed"}[15m]) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Agent runs are failing"
+
+      - alert: QueueBacklog
+        expr: mediatic_queue_depth{state="waiting"} > 500
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Background queue backlog is growing"

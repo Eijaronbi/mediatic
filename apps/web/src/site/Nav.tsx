@@ -1,0 +1,42 @@
+import { Logo } from "../components/ui";
+import { navigate } from "../hooks/useHashPath";
+
+const LINKS: Array<{ id: string; label: string }> = [
+  { id: "platform", label: "Platform" },
+  { id: "agents", label: "Agents" },
+  { id: "integrations", label: "Integrations" },
+  { id: "security", label: "Governance" },
+  { id: "pricing", label: "Pricing" },
+];
+
+export function Nav(): JSX.Element {
+  const scrollTo = (id: string): void => {
+    const target = document.getElementById(id);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  return (
+    <header className="nav">
+      <div className="nav__inner">
+        <a href="#/" onClick={() => navigate("/")} aria-label="mediatic home">
+          <Logo sub="OS" />
+        </a>
+        <nav className="nav__links" aria-label="Primary">
+          {LINKS.map((link) => (
+            <button key={link.id} type="button" className="nav__link" onClick={() => scrollTo(link.id)}>
+              {link.label}
+            </button>
+          ))}
+        </nav>
+        <div className="nav__actions">
+          <button type="button" className="btn btn--ghost" onClick={() => navigate("/console/signin")}>
+            Sign in
+          </button>
+          <button type="button" className="btn btn--primary" onClick={() => navigate("/console/signup")}>
+            Open console
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

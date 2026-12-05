@@ -1,0 +1,290 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mediatic-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-mediatic}
+    ports:
+      - "${POSTGRES_PORT:-54322}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: mediatic-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # n8n keeps its own workflows, credentials and execution history, so it gets
+  # its own database. The Postgres image only creates the database named by
+  # POSTGRES_DB, so a one-shot service creates the n8n database first.
+  db-init:
+    image: postgres:16-alpine
+    container_name: mediatic-db-init
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        psql -h postgres -U "$$PGUSER" -d postgres -tAc
+        "select 1 from pg_database where datname = 'n8n'" | grep -q 1
+        || psql -h postgres -U "$$PGUSER" -d postgres -c "create database n8n"
+
+  # Applies the Supabase shim, the migrations, the local grants and the local
+  # seed data, then exits. Every other service waits for it.
+  migrate:
+    image: postgres:16-alpine
+    container_name: mediatic-migrate
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      PGDATABASE: ${POSTGRES_DB:-mediatic}
+    volumes:
+      - ../../packages/database/testing/supabase_shim.sql:/schema/supabase_shim.sql:ro
+      - ../../packages/database/migrations:/schema/migrations:ro
+      - ../../packages/database/testing/local_grants.sql:/schema/local_grants.sql:ro
+      - ../../scripts/dev-seed.sql:/schema/dev-seed.sql:ro
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        set -e;
+        echo "applying the Supabase shim";
+        psql -v ON_ERROR_STOP=1 -q -f /schema/supabase_shim.sql;
+        for file in /schema/migrations/*.sql; do
+          echo "applying $$file";
+          psql -v ON_ERROR_STOP=1 -q -f "$$file";
+        done;
+        psql -v ON_ERROR_STOP=1 -q -f /schema/local_grants.sql;
+        psql -v ON_ERROR_STOP=1 -q -f /schema/dev-seed.sql;
+        echo "database ready"
+
+  # PostgREST is the SQL API that stands in for the Supabase REST layer. It
+  # reads the same JWT secret as the local gateway, so a token signed by the
+  # gateway carries the role and the subject into the database session.
+  postgrest:
+    image: postgrest/postgrest:v12.2.3
+    container_name: mediatic-postgrest
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    env_file:
+      - ../../.env
+    environment:
+      PGRST_DB_URI: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-mediatic}
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_SERVER_PORT: "3000"
+      PGRST_DB_PRE_REQUEST: ""
+    ports:
+      - "${POSTGREST_PORT:-3001}:3000"
+
+  # Local stand-in for Supabase Auth plus a proxy to PostgREST. It lets the
+  # browser and the API run the real token flow against a real database.
+  supabase-local:
+    image: node:22-alpine
+    container_name: mediatic-supabase-local
+    restart: unless-stopped
+    depends_on:
+      postgrest:
+        condition: service_started
+    env_file:
+      - ../../.env
+    environment:
+      PORT: "9999"
+      REST_TARGET_URL: http://postgrest:3000
+    volumes:
+      - ../../scripts:/app/scripts:ro
+    working_dir: /app
+    command: ["node", "scripts/local-supabase-gateway.mjs"]
+    ports:
+      - "${SUPABASE_LOCAL_PORT:-9999}:9999"
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: mediatic-n8n
+    restart: unless-stopped
+    environment:
+      N8N_HOST: ${N8N_HOST:-localhost}
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      WEBHOOK_URL: ${N8N_WEBHOOK_URL:-http://localhost:5678/}
+      GENERIC_TIMEZONE: UTC
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_RUNNERS_ENABLED: "true"
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: ${N8N_DB:-n8n}
+      DB_POSTGRESDB_USER: ${POSTGRES_USER:-postgres}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-change-me-n8n-encryption-key}
+    ports:
+      - "${N8N_PORT:-5678}:5678"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+    volumes:
+      - n8n-data:/home/node/.n8n
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/deployment/Dockerfile.api
+    container_name: mediatic-api
+    restart: unless-stopped
+    env_file:
+      - ../../.env
+    environment:
+      NODE_ENV: production
+      APP_ENV: development
+      HOST: 0.0.0.0
+      PORT: 4000
+      SUPABASE_DB_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-mediatic}
+      REDIS_URL: redis://redis:6379
+      N8N_BASE_URL: http://n8n:5678
+      N8N_WEBHOOK_BASE_URL: http://n8n:5678/webhook
+    ports:
+      - "${API_PORT:-4000}:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      n8n:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+      postgrest:
+        condition: service_started
+      supabase-local:
+        condition: service_started
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infrastructure/deployment/Dockerfile.web
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:4000}
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+    container_name: mediatic-web
+    restart: unless-stopped
+    env_file:
+      - web.env
+    environment:
+      PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-/}
+      PUBLIC_SUPABASE_ANON_KEY: ${PUBLIC_SUPABASE_ANON_KEY:-${SUPABASE_ANON_KEY:-}}
+      PUBLIC_DEMO_ACCOUNT_EMAIL: ${DEV_USER_EMAIL:-}
+      PUBLIC_DEMO_ACCOUNT_PASSWORD: ${DEV_USER_PASSWORD:-}
+    ports:
+      - "${WEB_PORT:-5173}:80"
+    depends_on:
+      api:
+        condition: service_started
+      supabase-local:
+        condition: service_started
+
+  # The API protects /metrics with a bearer token. Prometheus cannot read a
+  # token out of an environment variable, so this one-shot service writes it
+  # into a shared volume that Prometheus mounts read-only.
+  metrics-token-init:
+    image: busybox:1.36
+    container_name: mediatic-metrics-token-init
+    restart: "no"
+    env_file:
+      - ../../.env
+    command: ["sh", "-c", "printf '%s' \"$$METRICS_AUTH_TOKEN\" > /token/metrics-token"]
+    volumes:
+      - prometheus-metrics-token:/token
+
+  prometheus-config-init:
+    image: busybox:1.36
+    container_name: mediatic-prometheus-config-init
+    restart: "no"
+    command:
+      - "sh"
+      - "-c"
+      - "cp /source/prometheus.yml /config/prometheus.yml && cp /source/alerts.yml /config/alerts.yml && chmod 644 /config/prometheus.yml /config/alerts.yml"
+    volumes:
+      - ../monitoring:/source:ro
+      - prometheus-config:/config
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: mediatic-prometheus
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - prometheus-config:/etc/prometheus:ro
+      - prometheus-metrics-token:/etc/prometheus-token:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      api:
+        condition: service_started
+      metrics-token-init:
+        condition: service_completed_successfully
+      prometheus-config-init:
+        condition: service_completed_successfully
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: mediatic-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  postgres-data:
+  redis-data:
+  n8n-data:
+  prometheus-data:
+  prometheus-metrics-token:
+  prometheus-config:
+  grafana-data:

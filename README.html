@@ -1,0 +1,1294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mediatic — AI Marketing and Advertising Operating System</title>
+    <meta
+      name="description"
+      content="mediatic is a multi-tenant SaaS platform where businesses connect their social and advertising accounts and deploy governed AI agents that run research, strategy, content, publishing, paid media and analytics."
+    />
+    <meta name="theme-color" content="#f4f1ea" />
+    <style>
+      :root {
+        --paper: #f4f1ea;
+        --paper-raised: #fbf9f5;
+        --ink: #16130f;
+        --ink-muted: #5d564d;
+        --ink-faint: #736b5f;
+        --rule: #ddd7ca;
+        --rule-strong: #c7bfaf;
+        --accent: #d23f22;
+        --accent-strong: #b23018;
+        --accent-soft: #f8e3dc;
+        --signal-ok: #2f6d4f;
+        --signal-warn: #a9701b;
+        --signal-bad: #a32d18;
+        --radius: 14px;
+        --step--1: 0.86rem;
+        --step-0: 1rem;
+        --step-1: 1.12rem;
+        --shadow: 0 1px 0 rgba(22, 19, 15, 0.04), 0 18px 40px -32px rgba(22, 19, 15, 0.45);
+        --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        --sans: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        --serif: "Instrument Serif", "Iowan Old Style", Georgia, "Times New Roman", serif;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #12100d;
+          --paper-raised: #191612;
+          --ink: #f2ede3;
+          --ink-muted: #b3aa9c;
+          --ink-faint: #8f8779;
+          --rule: #2e2a24;
+          --rule-strong: #443e35;
+          --accent: #ff6a45;
+          --accent-strong: #ff8767;
+          --accent-soft: #2a1811;
+          --signal-ok: #63bd8c;
+          --signal-warn: #dda74b;
+          --signal-bad: #ff8a70;
+          --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 18px 40px -30px rgba(0, 0, 0, 0.9);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 5rem;
+      }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: var(--step-0);
+        line-height: 1.62;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: var(--accent);
+        text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+        text-underline-offset: 3px;
+      }
+
+      a:hover {
+        color: var(--accent-strong);
+      }
+
+      code,
+      kbd,
+      pre {
+        font-family: var(--mono);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 20rem;
+        gap: 3rem;
+        max-width: 82rem;
+        margin: 0 auto;
+        padding: 0 2rem;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        max-height: 100vh;
+        overflow-y: auto;
+        padding: 2.4rem 0 3rem;
+        border-left: 1px solid var(--rule);
+        padding-left: 1.4rem;
+      }
+
+      .sidebar__brand {
+        font-family: var(--serif);
+        font-size: 1.5rem;
+        letter-spacing: -0.01em;
+      }
+
+      .sidebar__brand span {
+        color: var(--accent);
+      }
+
+      .sidebar__tag {
+        margin: 0.25rem 0 1.4rem;
+        color: var(--ink-faint);
+        font-size: var(--step--1);
+      }
+
+      .sidebar ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        counter-reset: nav;
+      }
+
+      .sidebar li {
+        counter-increment: nav;
+      }
+
+      .sidebar a {
+        display: block;
+        padding: 0.28rem 0.4rem;
+        border-radius: 8px;
+        color: var(--ink-muted);
+        font-size: 0.86rem;
+        text-decoration: none;
+      }
+
+      .sidebar a::before {
+        content: counter(nav, decimal-leading-zero);
+        display: inline-block;
+        width: 1.6rem;
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        color: var(--ink-faint);
+      }
+
+      .sidebar a:hover {
+        background: var(--paper-raised);
+        color: var(--ink);
+      }
+
+      .sidebar__meta {
+        margin-top: 1.6rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--rule);
+        color: var(--ink-faint);
+        font-size: 0.78rem;
+      }
+
+      main {
+        min-width: 0;
+        padding: 2.4rem 0 5rem;
+      }
+
+      .hero {
+        padding-bottom: 2.4rem;
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 0.74rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+
+      h1 {
+        margin: 0.5rem 0 0;
+        font-family: var(--serif);
+        font-size: clamp(2.6rem, 6vw, 4.4rem);
+        font-weight: 400;
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+      }
+
+      .hero__lede {
+        max-width: 44rem;
+        margin: 1rem 0 0;
+        font-size: var(--step-1);
+        color: var(--ink-muted);
+      }
+
+      .badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 1.4rem;
+        padding: 0;
+        list-style: none;
+      }
+
+      .badges li {
+        padding: 0.25rem 0.6rem;
+        border: 1px solid var(--rule-strong);
+        border-radius: 999px;
+        background: var(--paper-raised);
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        color: var(--ink-muted);
+      }
+
+      .badges li[data-tone="ok"] {
+        border-color: color-mix(in srgb, var(--signal-ok) 45%, transparent);
+        color: var(--signal-ok);
+      }
+
+      .badges li[data-tone="accent"] {
+        border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+        color: var(--accent);
+      }
+
+      .quick {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+        gap: 0.8rem;
+        margin-top: 1.8rem;
+      }
+
+      .quick a {
+        display: block;
+        padding: 0.9rem 1rem;
+        border: 1px solid var(--rule);
+        border-radius: var(--radius);
+        background: var(--paper-raised);
+        box-shadow: var(--shadow);
+        color: var(--ink);
+        text-decoration: none;
+      }
+
+      .quick strong {
+        display: block;
+        font-size: 0.95rem;
+      }
+
+      .quick span {
+        color: var(--ink-faint);
+        font-size: 0.82rem;
+      }
+
+      section {
+        padding-top: 3rem;
+      }
+
+      h2 {
+        margin: 0 0 0.9rem;
+        font-family: var(--serif);
+        font-size: clamp(1.8rem, 3.4vw, 2.4rem);
+        font-weight: 400;
+        line-height: 1.1;
+        letter-spacing: -0.015em;
+      }
+
+      h2 span {
+        color: var(--accent);
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        vertical-align: 0.7rem;
+        margin-right: 0.6rem;
+      }
+
+      h3 {
+        margin: 2rem 0 0.6rem;
+        font-size: 1.02rem;
+        letter-spacing: 0.01em;
+      }
+
+      p {
+        margin: 0 0 1rem;
+        max-width: 46rem;
+      }
+
+      ul,
+      ol.body {
+        max-width: 46rem;
+        padding-left: 1.2rem;
+      }
+
+      li {
+        margin-bottom: 0.35rem;
+      }
+
+      pre {
+        margin: 0 0 1rem;
+        padding: 1rem 1.1rem;
+        overflow-x: auto;
+        border: 1px solid var(--rule);
+        border-radius: var(--radius);
+        background: var(--paper-raised);
+        font-size: 0.82rem;
+        line-height: 1.6;
+      }
+
+      pre code {
+        background: none;
+        padding: 0;
+        font-size: inherit;
+      }
+
+      p > code,
+      li > code,
+      td > code {
+        padding: 0.1rem 0.35rem;
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        background: var(--paper-raised);
+        font-size: 0.84em;
+        overflow-wrap: anywhere;
+      }
+
+      .table-wrap {
+        max-width: 100%;
+        overflow-x: auto;
+        margin: 0 0 1.2rem;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+      }
+
+      th,
+      td {
+        padding: 0.55rem 0.7rem;
+        border-bottom: 1px solid var(--rule);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink-faint);
+        border-bottom-color: var(--rule-strong);
+      }
+
+      tbody tr:hover {
+        background: var(--paper-raised);
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+        gap: 0.9rem;
+        margin: 0 0 1.4rem;
+      }
+
+      .card {
+        padding: 1rem 1.1rem;
+        border: 1px solid var(--rule);
+        border-radius: var(--radius);
+        background: var(--paper-raised);
+        box-shadow: var(--shadow);
+      }
+
+      .card h4 {
+        margin: 0 0 0.3rem;
+        font-size: 0.95rem;
+      }
+
+      .card p {
+        margin: 0;
+        color: var(--ink-muted);
+        font-size: 0.88rem;
+      }
+
+      .note {
+        margin: 0 0 1.2rem;
+        padding: 0.9rem 1.1rem;
+        border: 1px solid var(--rule-strong);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rule-strong) 30%, transparent);
+        border-left: 3px solid var(--accent);
+        border-radius: var(--radius);
+        background: var(--paper-raised);
+        font-size: 0.92rem;
+      }
+
+      .note strong {
+        display: block;
+        margin-bottom: 0.2rem;
+      }
+
+      .note--ok {
+        border-left-color: var(--signal-ok);
+      }
+
+      .note--warn {
+        border-left-color: var(--signal-warn);
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+        gap: 1.2rem;
+      }
+
+      .file-tree {
+        padding: 1rem 1.1rem;
+        border: 1px solid var(--rule);
+        border-radius: var(--radius);
+        background: var(--paper-raised);
+        font-size: 0.8rem;
+        line-height: 1.75;
+        overflow-x: auto;
+      }
+
+      .file-tree b {
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      .file-tree i {
+        color: var(--ink-faint);
+        font-style: normal;
+      }
+
+      .checklist {
+        list-style: none;
+        padding: 0;
+      }
+
+      .checklist li {
+        position: relative;
+        padding: 0.35rem 0 0.35rem 1.7rem;
+        border-bottom: 1px dashed var(--rule);
+      }
+
+      .checklist li::before {
+        content: "✓";
+        position: absolute;
+        left: 0;
+        top: 0.4rem;
+        color: var(--signal-ok);
+        font-family: var(--mono);
+      }
+
+      footer {
+        margin-top: 3rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid var(--rule);
+        color: var(--ink-faint);
+        font-size: 0.82rem;
+      }
+
+      @media (max-width: 62rem) {
+        .table-wrap table {
+          min-width: 34rem;
+        }
+
+        .layout {
+          grid-template-columns: minmax(0, 1fr);
+          padding: 0 1.2rem;
+        }
+
+        .sidebar {
+          position: static;
+          max-height: none;
+          border-left: 0;
+          border-bottom: 1px solid var(--rule);
+          padding: 1.6rem 0;
+        }
+
+        .sidebar ol {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <main>
+        <header class="hero">
+          <p class="eyebrow">AI Marketing and Advertising Operating System</p>
+          <h1>mediatic</h1>
+          <p class="hero__lede">
+            A multi-tenant SaaS platform where businesses and agencies connect their social and
+            advertising accounts, then deploy governed AI agents that run the whole marketing
+            lifecycle — research, strategy, content, publishing, paid media, analytics and
+            optimisation — with every action auditable and every provider credential encrypted
+            server-side.
+          </p>
+          <ul class="badges">
+            <li data-tone="ok">typecheck · lint · 61/61 tests · build all green</li>
+            <li data-tone="ok">9 services running · 19 tables · 36 RLS policies</li>
+            <li data-tone="accent">10 direct adapters · 3 aggregators</li>
+            <li>Node 22 · pnpm 10 · React 18 · Fastify · Postgres 16</li>
+          </ul>
+          <div class="quick">
+            <a href="#quick-start">
+              <strong>Quick start</strong>
+              <span>Clone, seed, run the stack in four commands</span>
+            </a>
+            <a href="#plug-and-play">
+              <strong>Plug and play</strong>
+              <span>Drop in API keys, connect every channel</span>
+            </a>
+            <a href="#architecture">
+              <strong>Architecture</strong>
+              <span>Eight packages, one contract between them</span>
+            </a>
+            <a href="#operations">
+              <strong>Operations</strong>
+              <span>Preflight, verification, deployment</span>
+            </a>
+          </div>
+        </header>
+
+        <section id="what-it-is">
+          <h2><span>01</span>What it is</h2>
+          <p>
+            mediatic replaces the agency retainer with governed software. A customer registers,
+            describes their business and connects the accounts they already own. From that point
+            the platform's agents take over the work: reading the website, researching competitors,
+            building the strategy, writing platform-native content, publishing through the
+            customer's own credentials, running paid campaigns, pulling analytics and proposing
+            optimisations.
+          </p>
+          <p>
+            The parts that matter in production are the parts that are usually missing from agent
+            demos: tenancy, credential custody, human approval gates, audit trails, and a single
+            command that tells an operator exactly what is still missing before the platform can
+            talk to a provider.
+          </p>
+          <div class="cards">
+            <div class="card">
+              <h4>Multi-tenant by construction</h4>
+              <p>
+                Postgres row level security, scoped Supabase clients and membership checks. A
+                request without a tenant context cannot read a tenant's rows.
+              </p>
+            </div>
+            <div class="card">
+              <h4>Credentials never reach the browser</h4>
+              <p>
+                OAuth tokens, refresh tokens and PKCE verifiers are encrypted at rest and readable
+                only by the service role. The browser only ever holds a session token.
+              </p>
+            </div>
+            <div class="card">
+              <h4>Human approval where it matters</h4>
+              <p>
+                Publishing, spending and destructive actions pass through an approval queue with
+                actor, target and reason recorded on every decision.
+              </p>
+            </div>
+            <div class="card">
+              <h4>Runtime configuration</h4>
+              <p>
+                The same image promotes between environments. The browser reads
+                <code>/config.json</code> with <code>no-store</code>, so a deployment changes
+                without a rebuild.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section id="architecture">
+          <h2><span>02</span>Architecture</h2>
+          <p>
+            A pnpm + Turborepo workspace with two applications and six shared packages. Every
+            package publishes types rather than runtime magic, so the API, the console and the
+            workflow definitions cannot drift apart.
+          </p>
+          <div class="file-tree">
+            <b>apps/</b><br />
+            &nbsp;&nbsp;├── <b>api/</b> Fastify service — REST surface, auth, metrics, integrations<br />
+            &nbsp;&nbsp;└── <b>web/</b> React + Vite — marketing site and operator console<br />
+            <b>packages/</b><br />
+            &nbsp;&nbsp;├── <b>config/</b> environment contract, validation, provider readiness<br />
+            &nbsp;&nbsp;├── <b>database/</b> migrations, RLS policies, grants, scoped clients<br />
+            &nbsp;&nbsp;├── <b>integrations/</b> provider adapters, OAuth engine, credential custody<br />
+            &nbsp;&nbsp;├── <b>agents/</b> agent registry, planner, executor, guards<br />
+            &nbsp;&nbsp;├── <b>workflows/</b> workflow definitions rendered into n8n workflows<br />
+            &nbsp;&nbsp;└── <b>shared/</b> error contract, tool policy, shared types
+          </div>
+          <h3>Request path</h3>
+          <ol class="body">
+            <li>The browser reads <code>/config.json</code> and signs in against the identity provider.</li>
+            <li>
+              nginx serves the site, proxies <code>/api/</code> to the Fastify service and
+              <code>/auth/</code> to the identity provider.
+            </li>
+            <li>
+              Fastify validates the session, resolves the tenant, and every query runs through a
+              user-scoped client so RLS applies.
+            </li>
+            <li>
+              Tool calls resolve credentials server-side, decrypt them, call the provider, and
+              write an audit record with the result.
+            </li>
+          </ol>
+          <div class="note">
+            <strong>Trust boundary</strong>
+            The browser is untrusted. Provider tokens, refresh tokens and OAuth verifiers live in
+            columns that only the service role can select; the tenant role can read descriptive
+            fields but never a secret.
+          </div>
+        </section>
+
+        <section id="quick-start">
+          <h2><span>03</span>Quick start</h2>
+          <p>
+            The repository is self-contained: no external service is required to run the platform,
+            the console, the database, the automation runtime or the monitoring stack. The local
+            identity provider, gateway and sign-in flow are all included.
+          </p>
+          <h3>Requirements</h3>
+          <ul>
+            <li>Node.js 22 or newer</li>
+            <li>pnpm 10</li>
+            <li>Docker with Compose (for the full stack)</li>
+          </ul>
+          <h3>Install and run</h3>
+          <pre><code>git clone https://github.com/Eijaronbi/mediatic.git
+cd mediatic
+pnpm install
+
+# 1. Generate local secrets, the local identity provider keys and the demo operator.
+node scripts/dev-env.mjs
+
+# 2. Start the stack: database, migrations, API, console, n8n, Prometheus, Grafana.
+docker compose -f infrastructure/docker/docker-compose.yml \
+  --env-file infrastructure/docker/.env --env-file .env up -d
+
+# 3. Check that everything is actually working.
+bash scripts/verify-infrastructure.sh
+bash scripts/verify-web-connections.sh
+
+# 4. Open the console.
+open http://localhost:5173/#/console</code></pre>
+          <p>
+            The generated environment prints the sign-in details. The local operator is
+            <code>operator@mediatic.local</code> with the password
+            <code>mediatic-dev-password</code>; the sign-in screen also offers a
+            <em>Fill the demo account</em> button when the deployment publishes one.
+          </p>
+          <h3>Day-to-day commands</h3>
+          <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Command</th>
+                <th>What it does</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>pnpm dev</code></td>
+                <td>Runs the API and the web app with hot reload for frontend work.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm typecheck</code></td>
+                <td>Type checks every workspace package.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm lint</code></td>
+                <td>Runs ESLint across the workspace.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm test</code></td>
+                <td>Runs the Vitest suite (61 tests, 8 files).</td>
+              </tr>
+              <tr>
+                <td><code>pnpm build</code></td>
+                <td>Builds every package and both applications.</td>
+              </tr>
+              <tr>
+                <td><code>node scripts/preflight.mjs --probe</code></td>
+                <td>Lists every missing environment variable and probes the running services.</td>
+              </tr>
+              <tr>
+                <td><code>bash scripts/verify-infrastructure.sh</code></td>
+                <td>Verifies migrations, tables, policies, indexes and tenant isolation.</td>
+              </tr>
+              <tr>
+                <td><code>bash scripts/verify-web-connections.sh</code></td>
+                <td>Exercises the full browser contract through the nginx proxy.</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+        </section>
+
+        <section id="plug-and-play">
+          <h2><span>04</span>Plug and play</h2>
+          <p>
+            The platform ships with every provider wired end to end: the adapter, the OAuth
+            descriptor, the scopes, the approval gates and the catalogue entry that tells you what
+            is still missing. Nothing needs to be written when a credential arrives — it is
+            environment variables and, for OAuth providers, an application you register with the
+            provider.
+          </p>
+          <h3>Bring your own keys</h3>
+          <pre><code>cp .env.example .env
+# Fill in what you have. Everything else can stay empty.
+node scripts/preflight.mjs --probe</code></pre>
+          <p>The preflight prints the exact gap, per provider:</p>
+          <pre><code>missing     META_APP_ID                        meta · required to connect accounts
+missing     GOOGLE_OAUTH_CLIENT_ID              youtube · required to connect accounts
+missing     AYRSHARE_API_KEY                    ayrshare · required to connect accounts
+
+summary: 0 required variable(s) missing, 1/13 providers ready</code></pre>
+          <h3>Providers</h3>
+          <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Provider</th>
+                <th>Tier</th>
+                <th>Auth</th>
+                <th>Environment variables</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Meta (Facebook / Instagram)</td>
+                <td>direct</td>
+                <td>OAuth 2.0</td>
+                <td><code>META_APP_ID</code>, <code>META_APP_SECRET</code>, <code>META_GRAPH_VERSION</code>, <code>META_AD_ACCOUNT_ID</code></td>
+              </tr>
+              <tr>
+                <td>Google Ads</td>
+                <td>direct</td>
+                <td>OAuth 2.0 + developer token</td>
+                <td><code>GOOGLE_OAUTH_CLIENT_ID</code>, <code>GOOGLE_OAUTH_CLIENT_SECRET</code>, <code>GOOGLE_ADS_DEVELOPER_TOKEN</code></td>
+              </tr>
+              <tr>
+                <td>YouTube</td>
+                <td>direct</td>
+                <td>OAuth 2.0</td>
+                <td><code>GOOGLE_OAUTH_CLIENT_ID</code>, <code>GOOGLE_OAUTH_CLIENT_SECRET</code></td>
+              </tr>
+              <tr>
+                <td>TikTok</td>
+                <td>direct</td>
+                <td>OAuth 2.0</td>
+                <td><code>TIKTOK_CLIENT_KEY</code>, <code>TIKTOK_CLIENT_SECRET</code></td>
+              </tr>
+              <tr>
+                <td>LinkedIn</td>
+                <td>direct</td>
+                <td>OAuth 2.0</td>
+                <td><code>LINKEDIN_CLIENT_ID</code>, <code>LINKEDIN_CLIENT_SECRET</code>, <code>LINKEDIN_ORGANIZATION_ID</code></td>
+              </tr>
+              <tr>
+                <td>X</td>
+                <td>direct</td>
+                <td>API key</td>
+                <td><code>X_API_KEY</code>, <code>X_API_SECRET</code>, <code>X_BEARER_TOKEN</code></td>
+              </tr>
+              <tr>
+                <td>Pinterest</td>
+                <td>direct</td>
+                <td>OAuth 2.0</td>
+                <td><code>PINTEREST_APP_ID</code>, <code>PINTEREST_APP_SECRET</code></td>
+              </tr>
+              <tr>
+                <td>Reddit</td>
+                <td>direct</td>
+                <td>OAuth 2.0</td>
+                <td><code>REDDIT_CLIENT_ID</code>, <code>REDDIT_CLIENT_SECRET</code></td>
+              </tr>
+              <tr>
+                <td>Snapchat</td>
+                <td>direct</td>
+                <td>OAuth 2.0</td>
+                <td><code>SNAP_CLIENT_ID</code>, <code>SNAP_CLIENT_SECRET</code></td>
+              </tr>
+              <tr>
+                <td>WhatsApp Cloud API</td>
+                <td>direct</td>
+                <td>API token</td>
+                <td><code>WHATSAPP_PHONE_NUMBER_ID</code>, <code>WHATSAPP_BUSINESS_ACCOUNT_ID</code>, <code>WHATSAPP_ACCESS_TOKEN</code></td>
+              </tr>
+              <tr>
+                <td>Ayrshare</td>
+                <td>aggregator</td>
+                <td>API key</td>
+                <td><code>AYRSHARE_API_KEY</code></td>
+              </tr>
+              <tr>
+                <td>Upload-Post</td>
+                <td>aggregator</td>
+                <td>API key</td>
+                <td><code>UPLOAD_POST_API_KEY</code></td>
+              </tr>
+              <tr>
+                <td>Nango</td>
+                <td>fallback</td>
+                <td>API key + integration</td>
+                <td><code>NANGO_SECRET_KEY</code>, <code>NANGO_INTEGRATION_ID</code></td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+          <h3>Connecting an OAuth provider</h3>
+          <ol class="body">
+            <li>Register an application with the provider and point its redirect URI at the callback.</li>
+            <li>
+              Set the provider's client id and secret, plus
+              <code>OAUTH_REDIRECT_BASE_URL=https://<your-api-host></code>.
+            </li>
+            <li>Open the console, choose the provider and press <strong>Connect</strong>.</li>
+            <li>
+              The platform stores the OAuth state as a hash, keeps the PKCE verifier encrypted, and
+              exchanges the code server-side. The browser never sees a provider token.
+            </li>
+          </ol>
+          <pre><code># Redirect URI to register with the provider
+https://<your-api-host>/v1/integrations/oauth/callback</code></pre>
+          <div class="note note--ok">
+            <strong>Nothing is downgraded</strong>
+            A new authorisation attempt never replaces a working connection. A failed attempt marks
+            a pending connection as errored and leaves a connected one untouched.
+          </div>
+        </section>
+
+        <section id="configuration">
+          <h2><span>05</span>Configuration</h2>
+          <p>
+            The environment contract lives in <code>packages/config</code> and is validated at
+            start-up. <code>.env.example</code> lists every variable with its purpose;
+            <code>scripts/preflight.mjs</code> turns that list into a readiness report.
+          </p>
+          <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Group</th>
+                <th>Variables</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Service</td>
+                <td><code>NODE_ENV</code>, <code>APP_ENV</code>, <code>HOST</code>, <code>PORT</code>, <code>LOG_LEVEL</code>, <code>ALLOWED_ORIGINS</code></td>
+              </tr>
+              <tr>
+                <td>Database</td>
+                <td><code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code>, <code>SUPABASE_DB_URL</code></td>
+              </tr>
+              <tr>
+                <td>Secrets</td>
+                <td><code>ENCRYPTION_KEY</code> (provider credential custody), <code>METRICS_AUTH_TOKEN</code></td>
+              </tr>
+              <tr>
+                <td>OAuth</td>
+                <td><code>OAUTH_REDIRECT_BASE_URL</code>, <code>OAUTH_ENDPOINT_OVERRIDES</code></td>
+              </tr>
+              <tr>
+                <td>Models</td>
+                <td><code>ANTHROPIC_API_KEY</code>, <code>OPENAI_API_KEY</code>, <code>GOOGLE_AI_API_KEY</code> with their model and base-url overrides</td>
+              </tr>
+              <tr>
+                <td>Automation</td>
+                <td><code>REDIS_URL</code>, <code>N8N_BASE_URL</code>, <code>N8N_WEBHOOK_BASE_URL</code></td>
+              </tr>
+              <tr>
+                <td>Observability</td>
+                <td><code>OTEL_EXPORTER_OTLP_ENDPOINT</code>, <code>OTEL_SERVICE_NAME</code>, <code>SENTRY_DSN</code></td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+          <div class="note note--warn">
+            <strong>Never commit secrets</strong>
+            <code>.env</code> is generated locally and ignored by git. Only
+            <code>.env.example</code> belongs in the repository.
+          </div>
+        </section>
+
+        <section id="api">
+          <h2><span>06</span>API surface</h2>
+          <p>
+            The REST surface is small on purpose. Public endpoints serve the marketing site without
+            a session; everything tenant-scoped requires a bearer token and a tenant context.
+          </p>
+          <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Path</th>
+                <th>Auth</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>GET</td>
+                <td><code>/health</code>, <code>/ready</code></td>
+                <td>public</td>
+                <td>Liveness and readiness probes.</td>
+              </tr>
+              <tr>
+                <td>GET</td>
+                <td><code>/v1/agents</code>, <code>/v1/workflows</code></td>
+                <td>public</td>
+                <td>Registries rendered by the site.</td>
+              </tr>
+              <tr>
+                <td>GET</td>
+                <td><code>/v1/integrations/catalog</code></td>
+                <td>public</td>
+                <td>Provider catalogue. Missing variables are only revealed to signed-in operators.</td>
+              </tr>
+              <tr>
+                <td>GET</td>
+                <td><code>/v1/me</code></td>
+                <td>session</td>
+                <td>Resolves the account and its tenants.</td>
+              </tr>
+              <tr>
+                <td>GET</td>
+                <td><code>/v1/tenants/:id/integrations|approvals|agents|tools|workspaces</code></td>
+                <td>session</td>
+                <td>Tenant-scoped reads, filtered by RLS.</td>
+              </tr>
+              <tr>
+                <td>POST</td>
+                <td><code>/v1/tenants/:id/integrations</code></td>
+                <td>session + role</td>
+                <td>Starts an OAuth flow or stores an API key.</td>
+              </tr>
+              <tr>
+                <td>GET</td>
+                <td><code>/v1/integrations/oauth/callback</code></td>
+                <td>provider</td>
+                <td>Completes the authorisation code exchange.</td>
+              </tr>
+              <tr>
+                <td>POST</td>
+                <td><code>/v1/tenants/:id/integrations/:id/token|refresh|verify</code></td>
+                <td>session + role</td>
+                <td>Stores, refreshes and verifies a connection.</td>
+              </tr>
+              <tr>
+                <td>POST</td>
+                <td><code>/v1/tenants/:id/approvals/:id/decision</code></td>
+                <td>session</td>
+                <td>Records a human decision on a gated action.</td>
+              </tr>
+              <tr>
+                <td>POST</td>
+                <td><code>/v1/tenants/:id/agents/:key/runs</code></td>
+                <td>session</td>
+                <td>Queues an agent run.</td>
+              </tr>
+              <tr>
+                <td>POST</td>
+                <td><code>/v1/tenants/:id/workflows/:key/trigger</code></td>
+                <td>session</td>
+                <td>Triggers a workflow webhook.</td>
+              </tr>
+              <tr>
+                <td>GET</td>
+                <td><code>/metrics</code></td>
+                <td>bearer token</td>
+                <td>Prometheus metrics, protected by <code>METRICS_AUTH_TOKEN</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+        </section>
+
+        <section id="console">
+          <h2><span>07</span>Operator console</h2>
+          <p>
+            The console is the operator's cockpit: agents and their status, the provider registry
+            with readiness badges, connections with check and refresh actions, the approval queue,
+            workflow triggers and workspace settings. It is a hash-routed single page app served
+            from the same nginx instance as the marketing site.
+          </p>
+          <ul class="checklist">
+            <li><strong>Overview</strong> — registered agents, connected channels, pending approvals, workspaces, live service status.</li>
+            <li><strong>Agents</strong> — every agent with its kind, policy and implementation status.</li>
+            <li><strong>Integrations</strong> — provider readiness, missing environment variables, connect, refresh and verify.</li>
+            <li><strong>Approvals</strong> — the human decision queue with reason capture.</li>
+            <li><strong>Workflows</strong> — the workflow catalogue and manual triggers.</li>
+            <li><strong>Settings</strong> — tenant, workspace and runtime configuration.</li>
+          </ul>
+        </section>
+
+        <section id="automation">
+          <h2><span>08</span>Automation</h2>
+          <p>
+            Workflows are defined once in <code>packages/workflows</code> and rendered into n8n
+            workflows, so the catalogue in the console and the runtime that executes are the same
+            source of truth.
+          </p>
+          <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Workflow</th>
+                <th>Cadence</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>daily_content_dispatch</code></td>
+                <td>daily</td>
+                <td>Prepares and dispatches the day's content plan.</td>
+              </tr>
+              <tr>
+                <td><code>nightly_analytics_pull</code></td>
+                <td>nightly</td>
+                <td>Pulls channel analytics and updates the reporting store.</td>
+              </tr>
+              <tr>
+                <td><code>campaign_optimization_cycle</code></td>
+                <td>scheduled</td>
+                <td>Runs the optimisation loop over live campaigns.</td>
+              </tr>
+              <tr>
+                <td><code>approval_escalation</code></td>
+                <td>event</td>
+                <td>Escalates approvals that wait past their window.</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+          <pre><code>node scripts/generate-n8n-workflows.mjs
+bash scripts/import-n8n-workflows.sh</code></pre>
+          <div class="note">
+            <strong>n8n 3.4.3 note</strong>
+            Webhooks register when a workflow is published while the server is running. Import with
+            <code>--userId</code>, then publish with <code>publish:workflow --id=<id></code>,
+            and confirm the route in the <code>webhook_entity</code> table.
+          </div>
+        </section>
+
+        <section id="security">
+          <h2><span>09</span>Security model</h2>
+          <div class="grid-2">
+            <div>
+              <h3>Tenancy</h3>
+              <ul>
+                <li>Row level security on every tenant table.</li>
+                <li>Requests use a user-scoped client, so RLS applies to every query.</li>
+                <li>Membership is checked before a tenant context is used.</li>
+                <li>Cross-tenant access is verified by the isolation test in the verification script.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Credential custody</h3>
+              <ul>
+                <li>Provider tokens are encrypted with <code>ENCRYPTION_KEY</code>.</li>
+                <li>Secret columns are selectable by the service role only.</li>
+                <li>OAuth state is stored as a SHA-256 hash and is single use.</li>
+                <li>The PKCE verifier is stored encrypted and cleared after use.</li>
+                <li>Logs redact tokens, secrets, codes and state values, including in URLs.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Authorisation</h3>
+              <ul>
+                <li>Owner, admin and marketer roles can manage connections.</li>
+                <li>API-key providers cannot use the OAuth token endpoint.</li>
+                <li>Approval gates sit in front of publishing and spending.</li>
+                <li>Every decision records actor, target and reason.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Disclosure</h3>
+              <ul>
+                <li>The public catalogue hides which variables a deployment is missing.</li>
+                <li>The provider identity is stored in dedicated columns, not in free-form metadata.</li>
+                <li>Provider error text is sanitised and truncated before it is shown or logged.</li>
+                <li>The console shows connection state, never the secret.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="operations">
+          <h2><span>10</span>Operations</h2>
+          <h3>Verification</h3>
+          <p>
+            Three layers of checks, all runnable from a clean clone, all dependency free so they
+            work in CI without extra tooling.
+          </p>
+          <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Command</th>
+                <th>Asserts</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>pnpm typecheck && pnpm lint && pnpm test && pnpm build</code></td>
+                <td>Types, style, 61 unit and integration tests, and a production build of all eight packages.</td>
+              </tr>
+              <tr>
+                <td><code>bash scripts/verify-infrastructure.sh</code></td>
+                <td>Migrations applied, 19 tables, 36 policies, 43 indexes, tenant isolation proven.</td>
+              </tr>
+              <tr>
+                <td><code>bash scripts/verify-web-connections.sh</code></td>
+                <td>The browser contract end to end: site, runtime config, registries, sign-in, tenant reads, approval, agent run.</td>
+              </tr>
+              <tr>
+                <td><code>node scripts/preflight.mjs --probe</code></td>
+                <td>Every required variable present and every service reachable, before go-live.</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+          <h3>Stack</h3>
+          <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Role</th>
+                <th>Port</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>web</code></td>
+                <td>nginx serving the site, proxying <code>/api/</code> and <code>/auth/</code>.</td>
+                <td>5173</td>
+              </tr>
+              <tr>
+                <td><code>api</code></td>
+                <td>Fastify REST service.</td>
+                <td>4000</td>
+              </tr>
+              <tr>
+                <td><code>postgres</code></td>
+                <td>Postgres 16 with migrations and RLS.</td>
+                <td>5432</td>
+              </tr>
+              <tr>
+                <td><code>postgrest</code> + <code>supabase-local</code></td>
+                <td>REST gateway and the local identity provider.</td>
+                <td>3000 / 9999</td>
+              </tr>
+              <tr>
+                <td><code>redis</code></td>
+                <td>Queue broker for agent runs and workflows.</td>
+                <td>6379</td>
+              </tr>
+              <tr>
+                <td><code>n8n</code></td>
+                <td>Automation runtime executing the rendered workflows.</td>
+                <td>5678</td>
+              </tr>
+              <tr>
+                <td><code>prometheus</code> + <code>grafana</code></td>
+                <td>Metrics collection and dashboards.</td>
+                <td>9090 / 3001</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+          <h3>Deployment</h3>
+          <p>
+            The site and the API are published through runtime configuration, so one image promotes
+            between environments. Set the public values in the web container and the server values
+            in the API container.
+          </p>
+          <pre><code># web container
+PUBLIC_API_BASE_URL=/api
+PUBLIC_SUPABASE_URL=/            # same origin, or the hosted provider URL
+PUBLIC_SUPABASE_ANON_KEY=<anon key>
+
+# api container
+API_BASE_URL=https://<api-host>
+OAUTH_REDIRECT_BASE_URL=https://<api-host>
+SUPABASE_URL=<provider url>
+SUPABASE_ANON_KEY=<anon key>
+SUPABASE_SERVICE_ROLE_KEY=<service role key>
+ENCRYPTION_KEY=<32 byte base64 key></code></pre>
+          <p>
+            Apply the migrations on the target database, then verify the deployment with the same
+            scripts used locally.
+          </p>
+        </section>
+
+        <section id="limits">
+          <h2><span>11</span>Honest limits</h2>
+          <p>
+            This is a production-grade platform with real integrations, but two things stay honest
+            until keys arrive.
+          </p>
+          <div class="note note--warn">
+            <strong>Provider calls are unverified until a key exists</strong>
+            Every provider reports <code>verificationStatus: "unverified"</code> until it is
+            connected and checked. The adapters, OAuth flow, custody and error handling are
+            implemented; the live calls have not been executed against production accounts.
+          </div>
+          <div class="note note--warn">
+            <strong>Agent implementations are foundations</strong>
+            The agent registry, planner, executor, guards and policies are complete and enforced.
+            Individual agent reasoning quality is tuned against real customer data as it arrives.
+          </div>
+          <ul>
+            <li>The local identity provider is a development gateway, not a hosted Supabase project.</li>
+            <li>Paid-media campaign creation depends on each platform's current API version.</li>
+            <li>Platform policy changes are absorbed by the adapter layer, not by the agent layer.</li>
+          </ul>
+        </section>
+
+        <section id="contributing">
+          <h2><span>12</span>Contributing</h2>
+          <p>
+            The repository is a pnpm workspace. Keep changes inside the package that owns the
+            concern, add a test with every behaviour change, and keep the gates green before you
+            open a pull request.
+          </p>
+          <pre><code>pnpm install
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+bash scripts/verify-infrastructure.sh
+bash scripts/verify-web-connections.sh</code></pre>
+          <p>
+            Adding a provider means: an adapter in
+            <code>packages/integrations/src/direct/platforms.ts</code>, an OAuth descriptor when the
+            provider uses one, the environment variables in
+            <code>packages/config</code>, a catalogue entry in the registry, a row in
+            <code>.env.example</code>, and a test.
+          </p>
+        </section>
+
+        <footer>
+          <p>
+            mediatic — AI Marketing and Advertising Operating System. Built in Nigeria, operated
+            for customers everywhere. Source, documentation and reports live in this repository.
+          </p>
+          <p>
+            Markdown version: <a href="./README.md">README.md</a> · Project index:
+            <a href="./index.html">index.html</a> · Setup guide:
+            <a href="./docs/SETUP.md">docs/SETUP.md</a> · Deployment:
+            <a href="./docs/DEPLOYMENT.md">docs/DEPLOYMENT.md</a> · Security:
+            <a href="./docs/SECURITY.md">docs/SECURITY.md</a>
+          </p>
+        </footer>
+      </main>
+
+      <aside class="sidebar">
+        <p class="sidebar__brand">mediatic<span>.</span></p>
+        <p class="sidebar__tag">AI marketing operating system</p>
+        <ol>
+          <li><a href="#what-it-is">What it is</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#quick-start">Quick start</a></li>
+          <li><a href="#plug-and-play">Plug and play</a></li>
+          <li><a href="#configuration">Configuration</a></li>
+          <li><a href="#api">API surface</a></li>
+          <li><a href="#console">Operator console</a></li>
+          <li><a href="#automation">Automation</a></li>
+          <li><a href="#security">Security model</a></li>
+          <li><a href="#operations">Operations</a></li>
+          <li><a href="#limits">Honest limits</a></li>
+          <li><a href="#contributing">Contributing</a></li>
+        </ol>
+        <div class="sidebar__meta">
+          <p>Node 22 · pnpm 10 · Turborepo</p>
+          <p>8 packages · 7 migrations · 13 providers</p>
+          <p>61 tests · 9 services</p>
+        </div>
+      </aside>
+    </div>
+  </body>
+</html>

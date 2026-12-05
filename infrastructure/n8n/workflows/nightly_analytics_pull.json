@@ -1,0 +1,62 @@
+{
+  "name": "Mediatic · Nightly analytics pull",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mediatic/analytics/nightly",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "463e09f5-0000-4000-8000-463e09f5f0d2",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "mediatic-analytics-nightly"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ JSON.stringify({ workflow: 'nightly_analytics_pull', queue: 'analytics', receivedAt: $now.toISO(), tenantId: $('Webhook').item.json.body.tenantId ?? '' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "ed33aad6-0000-4000-8000-ed33aad6e3c3",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        300
+      ],
+      "notes": "Pulls platform performance data and stores daily snapshots."
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

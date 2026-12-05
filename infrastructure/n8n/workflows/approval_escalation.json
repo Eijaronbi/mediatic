@@ -1,0 +1,62 @@
+{
+  "name": "Mediatic · Approval escalation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mediatic/approvals/escalate",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "70ec7532-0000-4000-8000-70ec7532e6c5",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "mediatic-approvals-escalate"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ JSON.stringify({ workflow: 'approval_escalation', queue: 'approvals', receivedAt: $now.toISO(), tenantId: $('Webhook').item.json.body.tenantId ?? '' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "44f47200-0000-4000-8000-44f472001c7c",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        300
+      ],
+      "notes": "Notifies approvers when a pending approval ages past its window."
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

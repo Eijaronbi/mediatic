@@ -1,0 +1,37 @@
+{
+  "name": "@mediatic/database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --packages=external --platform=node --format=esm --target=node20 --outfile=dist/index.js --sourcemap",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "migrate": "supabase db push",
+    "migrate:reset": "supabase db reset"
+  },
+  "dependencies": {
+    "@mediatic/shared": "workspace:*",
+    "@supabase/supabase-js": "catalog:",
+    "pg": "^8.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/pg": "^8.11.6",
+    "esbuild": "^0.23.1",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "files": [
+    "dist",
+    "src"
+  ]
+}
