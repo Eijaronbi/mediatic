@@ -1,93 +1,102 @@
-const PILLARS: Array<{ title: string; body: string; tools: string }> = [
+const STEPS: Array<{ title: string; body: string }> = [
   {
-    title: "Plan",
-    body: "A strategist turns a business objective into a channel plan, with the budget split and the audience defined before a single ad is created.",
-    tools: "strategist · researcher",
+    title: "Connect your accounts",
+    body: "One click for every channel you already use. We never ask for your password, and nothing in your accounts changes yet.",
   },
   {
-    title: "Create",
-    body: "Copywriters and designers produce the creative variants per platform, in the format each channel actually accepts.",
-    tools: "copywriter · designer",
+    title: "Tell us your goals",
+    body: "Your website, your customers, the offer you want to push and the budget you are comfortable with. That is all the agents need.",
   },
   {
-    title: "Distribute",
-    body: "Publishers and media buyers push campaigns into the ad platforms and social channels, using the tenant's own credentials.",
-    tools: "publisher · media_buyer",
+    title: "Your agents get to work",
+    body: "They research your market, write your posts, build your campaigns and keep an eye on the numbers. You can change how each of them works at any time.",
   },
   {
-    title: "Govern",
-    body: "Approvers see exactly what will be sent and where, and either sign it off or block it. Optimizers and analysts read the results back.",
-    tools: "approver · optimizer · analyst",
+    title: "You approve, they publish",
+    body: "Anything that reaches your customers or spends your money waits for you first. Approve it, and the agent applies it.",
   },
 ];
 
-const FLOW: Array<{ title: string; body: string }> = [
+const JOBS: Array<{ title: string; body: string; tools: string }> = [
   {
-    title: "Intent",
-    body: "A marketer states the objective and the constraints. The agent reads tenant context instead of guessing.",
+    title: "Research",
+    body: "They learn your market, your competitors and your customers, and keep it in one place for everyone else to use.",
+    tools: "researcher",
   },
   {
-    title: "Proposal",
-    body: "The agent proposes a concrete action set. Nothing is executed yet, so the proposal can be reviewed line by line.",
+    title: "Create",
+    body: "They write your posts, captions and ad copy in your voice, and turn a brief into images, carousels and video.",
+    tools: "copywriter · designer",
   },
   {
-    title: "Policy",
-    body: "The executor applies the tenant policy: deny first, spend caps, and approval rules that can only be widened deliberately.",
+    title: "Publish",
+    body: "They schedule and post to the channels you connected, exactly as approved, and record what went out.",
+    tools: "publisher",
   },
   {
-    title: "Execution",
-    body: "Approved actions run against the real channel, credentials stay server-side, and every call is written to the audit trail.",
+    title: "Run ads",
+    body: "They build your campaigns, set the budgets you approved and adjust them inside your guardrails — never above them.",
+    tools: "media_buyer · optimizer",
+  },
+  {
+    title: "Report",
+    body: "They read the numbers and tell you what is working, what is not and what they would change next.",
+    tools: "analyst · strategist",
   },
 ];
 
 export function Platform(): JSX.Element {
   return (
     <>
-      <section className="section section--ruled" id="platform">
+      <section className="section section--ruled" id="how-it-works">
         <div className="section__head reveal">
           <div>
-            <span className="eyebrow">The operating model</span>
+            <span className="eyebrow">How it works</span>
             <h2 className="section__title">
-              Your channels are fragments. mediatic is the layer that makes them one campaign.
+              Four steps from “we need more customers” to ads that are running.
             </h2>
           </div>
           <p className="section__lede">
-            Most teams run ads from a dozen disconnected tools: a spreadsheet for budget, a
-            document for briefs, a dashboard per platform, and a chat thread for approvals.
-            mediatic replaces that sprawl with a single governed pipeline where an agent can
-            only act inside a policy the business approved.
+            Most teams run ads from a dozen disconnected places: a spreadsheet for budget, a
+            document for briefs, a dashboard per platform and a chat thread for approvals.
+            mediatic puts the whole pipeline in one place, with you at the one place that
+            matters — the decisions.
           </p>
         </div>
 
-        <div className="pillars reveal">
-          {PILLARS.map((pillar, index) => (
-            <article className="pillar" key={pillar.title}>
+        <div className="flow reveal">
+          {STEPS.map((step, index) => (
+            <article className="flow__step" key={step.title}>
               <span className="pillar__index">{String(index + 1).padStart(2, "0")}</span>
-              <h3 className="pillar__title">{pillar.title}</h3>
-              <p>{pillar.body}</p>
-              <p className="pillar__tools">{pillar.tools}</p>
+              <h3 className="flow__title">{step.title}</h3>
+              <p>{step.body}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="section section--ruled">
+      <section className="section section--ruled" id="your-agents">
         <div className="section__head reveal">
           <div>
-            <span className="eyebrow">How an action travels</span>
-            <h2 className="section__title">Nothing ships until a policy and a person allow it.</h2>
+            <span className="eyebrow">What your agents do</span>
+            <h2 className="section__title">
+              A team that covers the whole job, from research to the report.
+            </h2>
           </div>
           <p className="section__lede">
-            The model proposes, the executor decides, the integration layer holds the
-            credentials, and the channel receives the work. Agents never see a token.
+            Each agent has one job, a set of tools it is allowed to use, and an instruction sheet
+            you can edit in plain words. Tell the strategist to stay under a budget, or the
+            copywriter to sound more formal — it takes effect on the next run.
           </p>
         </div>
 
-        <div className="flow reveal">
-          {FLOW.map((step) => (
-            <article className="flow__step" key={step.title}>
-              <h3 className="flow__title">{step.title}</h3>
-              <p>{step.body}</p>
+        <div className="pillars reveal">
+          {JOBS.map((job, index) => (
+            <article className="pillar" key={job.title}>
+              <span className="pillar__index">{String(index + 1).padStart(2, "0")}</span>
+              <h3 className="pillar__title">{job.title}</h3>
+              <p>{job.body}</p>
+              <p className="pillar__tools">{job.tools}</p>
             </article>
           ))}
         </div>

@@ -18,7 +18,7 @@ export function Settings(): JSX.Element {
   return (
     <div className="split">
       <div className="stack">
-        <Card title="Account" subtitle="Who the console is acting as">
+        <Card title="Your account" subtitle="Who is using the console right now">
           <dl className="kv">
             <dt>Email</dt>
             <dd>{user.email || "—"}</dd>
@@ -33,7 +33,7 @@ export function Settings(): JSX.Element {
           </dl>
         </Card>
 
-        <Card title="Appearance" subtitle="The console follows your system preference by default">
+        <Card title="Appearance" subtitle="Light or dark, following your device by default">
           <Field label="Theme">
             <select value={theme} onChange={(event) => setTheme(event.target.value as "system" | "light" | "dark")}>
               <option value="system">Match system</option>
@@ -45,7 +45,7 @@ export function Settings(): JSX.Element {
       </div>
 
       <div className="stack">
-        <Card title="Connection" subtitle="Where this console is pointed">
+        <Card title="Connection" subtitle="Where your console is talking to">
           <dl className="kv">
             <dt>API base URL</dt>
             <dd className="mono">{getConfig().apiBaseUrl}</dd>

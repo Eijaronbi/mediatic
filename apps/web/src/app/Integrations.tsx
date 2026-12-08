@@ -272,14 +272,14 @@ export function Integrations(): JSX.Element {
         ) : null}
 
         <Card
-          title="Connected channels"
-          subtitle="Provider credentials for this tenant, held server-side and encrypted"
+          title="Channels you have connected"
+          subtitle="We keep the access details for you. Your browser never sees them."
           flush
         >
           {connections.loading ? <LoadingState /> : null}
           {connections.error ? <ErrorNotice message={connections.error} /> : null}
           {connections.data && connections.data.connections.length === 0 ? (
-            <EmptyState message="No channel is connected yet." />
+            <EmptyState message="No channel yet. Connect one below and your agents can start working." />
           ) : null}
           {connections.data && connections.data.connections.length > 0 ? (
             <table className="table">
@@ -379,7 +379,7 @@ export function Integrations(): JSX.Element {
           ) : null}
         </Card>
 
-        <Card title="Provider registry" subtitle="Direct platform APIs first, aggregators as fallback" flush>
+        <Card title="Channels you can connect" subtitle="We talk to each one directly, so your work stays in one place" flush>
           {catalog.loading ? <LoadingState /> : null}
           {catalog.error ? <ErrorNotice message={catalog.error} /> : null}
           {catalog.data ? (
@@ -439,7 +439,7 @@ export function Integrations(): JSX.Element {
         </Card>
       </div>
 
-      <Card title="Connect a channel" subtitle="The tenant completes the authorization, the platform stores the token">
+      <Card title="Connect a channel" subtitle="One click. We never ask for your password.">
         <form className="stack" onSubmit={(event) => void connect(event)}>
           {error ? <ErrorNotice message={error} /> : null}
           {notice ? (

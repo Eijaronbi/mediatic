@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { AgentRegistry, ToolExecutor } from "@mediatic/agents";
 import { registerAgentSchema, runAgentSchema } from "@mediatic/shared";
-import { resolveMembership } from "@mediatic/database";
+import { assertCanManageIntegrations, recordAudit, resolveMembership } from "@mediatic/database";
 import { newId } from "@mediatic/shared";
 import { requireUser } from "../lib/auth.js";
 import { agentRunsTotal } from "../lib/metrics.js";
@@ -51,7 +51,7 @@ async function resolveAgentId(
     kind: spec.kind,
     status: "draft",
     model: spec.defaultModel,
-    instructions: spec.description,
+    instructions: spec.systemPrompt,
     tool_policy: spec.defaultPolicy,
     requires_approval: spec.requiresApproval,
     created_by: createdBy,
@@ -83,6 +83,7 @@ export function registerAgentRoutes(
       approvalTools: spec.approvalTools,
       requiresApproval: spec.requiresApproval,
       implementationStatus: spec.implementationStatus,
+      systemPrompt: spec.systemPrompt,
     })),
   }));
 
@@ -193,6 +194,192 @@ export function registerAgentRoutes(
     if (error) throw error;
     return { run: data ?? null };
   });
+
+  const promptSchema = z.object({
+    systemPrompt: z
+      .string()
+      .trim()
+      .min(40, "The prompt needs at least 40 characters")
+      .max(8000, "The prompt cannot be longer than 8000 characters"),
+  });
+
+  app.get(
+    "/v1/tenants/:tenantId/agents/:agentKey/prompt",
+    { preHandler: app.authenticate },
+    async (request, reply) => {
+      const user = requireUser(request);
+      const { tenantId, agentKey } = agentParams.parse(request.params);
+
+      await resolveMembership(user.client, tenantId, user.id);
+
+      const spec = agentRegistry.get(agentKey);
+      if (!spec) {
+        reply.status(404).send({
+          error: { code: "NOT_FOUND", message: `Unknown agent "${agentKey}"` },
+        });
+        return;
+      }
+
+      const workspaceId = await resolveWorkspaceId(db, tenantId);
+      let stored: string | null = null;
+      let updatedAt: string | null = null;
+
+      if (workspaceId) {
+        const { data, error } = await db
+          .from("agents")
+          .select("instructions, updated_at")
+          .eq("tenant_id", tenantId)
+          .eq("workspace_id", workspaceId)
+          .eq("key", agentKey)
+          .maybeSingle();
+
+        if (error) throw error;
+        stored = (data?.instructions as string | null) ?? null;
+        updatedAt = (data?.updated_at as string | null) ?? null;
+      }
+
+      const customised =
+        typeof stored === "string" &&
+        stored.trim().length > 0 &&
+        stored.trim() !== spec.systemPrompt.trim() &&
+        stored.trim() !== spec.description.trim();
+
+      return {
+        agentKey,
+        agentName: spec.name,
+        systemPrompt: customised ? (stored as string) : spec.systemPrompt,
+        defaultPrompt: spec.systemPrompt,
+        source: customised ? "custom" : "default",
+        updatedAt: customised ? updatedAt : null,
+      };
+    },
+  );
+
+  app.put(
+    "/v1/tenants/:tenantId/agents/:agentKey/prompt",
+    { preHandler: app.authenticate },
+    async (request, reply) => {
+      const user = requireUser(request);
+      const { tenantId, agentKey } = agentParams.parse(request.params);
+      const input = promptSchema.safeParse(request.body ?? {});
+
+      if (!input.success) {
+        reply.status(422).send({
+          error: { code: "VALIDATION_FAILED", message: input.error.issues[0]?.message ?? "Invalid prompt" },
+        });
+        return;
+      }
+
+      const membership = await resolveMembership(user.client, tenantId, user.id);
+      assertCanManageIntegrations(membership.role);
+
+      const spec = agentRegistry.get(agentKey);
+      if (!spec) {
+        reply.status(404).send({
+          error: { code: "NOT_FOUND", message: `Unknown agent "${agentKey}"` },
+        });
+        return;
+      }
+
+      const workspaceId = await resolveWorkspaceId(db, tenantId);
+      if (!workspaceId) {
+        reply.status(422).send({
+          error: { code: "VALIDATION_FAILED", message: "This tenant has no workspace to hold the agent" },
+        });
+        return;
+      }
+
+      const agentId = await resolveAgentId(db, tenantId, workspaceId, spec, user.id);
+      const { error } = await db
+        .from("agents")
+        .update({ instructions: input.data.systemPrompt, updated_at: new Date().toISOString() })
+        .eq("id", agentId)
+        .eq("tenant_id", tenantId);
+
+      if (error) {
+        reply.status(422).send({
+          error: { code: "VALIDATION_FAILED", message: error.message },
+        });
+        return;
+      }
+
+      await recordAudit(db, {
+        tenantId,
+        actorId: user.id,
+        actorType: "user",
+        action: "agent.prompt.updated",
+        targetType: "agent",
+        targetId: agentId,
+        metadata: { agentKey },
+      });
+
+      reply.send({
+        agentKey,
+        systemPrompt: input.data.systemPrompt,
+        source: "custom",
+        updatedAt: new Date().toISOString(),
+      });
+    },
+  );
+
+  app.post(
+    "/v1/tenants/:tenantId/agents/:agentKey/prompt/reset",
+    { preHandler: app.authenticate },
+    async (request, reply) => {
+      const user = requireUser(request);
+      const { tenantId, agentKey } = agentParams.parse(request.params);
+
+      const membership = await resolveMembership(user.client, tenantId, user.id);
+      assertCanManageIntegrations(membership.role);
+
+      const spec = agentRegistry.get(agentKey);
+      if (!spec) {
+        reply.status(404).send({
+          error: { code: "NOT_FOUND", message: `Unknown agent "${agentKey}"` },
+        });
+        return;
+      }
+
+      const workspaceId = await resolveWorkspaceId(db, tenantId);
+      if (!workspaceId) {
+        reply.status(422).send({
+          error: { code: "VALIDATION_FAILED", message: "This tenant has no workspace to hold the agent" },
+        });
+        return;
+      }
+
+      const agentId = await resolveAgentId(db, tenantId, workspaceId, spec, user.id);
+      const { error } = await db
+        .from("agents")
+        .update({ instructions: spec.systemPrompt, updated_at: new Date().toISOString() })
+        .eq("id", agentId)
+        .eq("tenant_id", tenantId);
+
+      if (error) {
+        reply.status(422).send({
+          error: { code: "VALIDATION_FAILED", message: error.message },
+        });
+        return;
+      }
+
+      await recordAudit(db, {
+        tenantId,
+        actorId: user.id,
+        actorType: "user",
+        action: "agent.prompt.reset",
+        targetType: "agent",
+        targetId: agentId,
+        metadata: { agentKey },
+      });
+
+      reply.send({
+        agentKey,
+        systemPrompt: spec.systemPrompt,
+        source: "default",
+        updatedAt: new Date().toISOString(),
+      });
+    },
+  );
 
   app.get("/v1/tenants/:tenantId/agents/:agentKey/tools", { preHandler: app.authenticate }, async (request) => {
     const user = requireUser(request);

@@ -498,3 +498,51 @@
     padding: 18px;
   }
 }
+
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.checklist__item {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  gap: 0.7rem;
+  align-items: start;
+  width: 100%;
+  padding: 0.7rem 0.6rem;
+  border: 0;
+  border-bottom: 1px dashed var(--rule);
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.checklist__item:hover {
+  background: var(--paper-raised);
+}
+
+.checklist__mark {
+  font-family: var(--mono);
+  color: var(--ink-faint);
+  line-height: 1.5;
+}
+
+.checklist__mark--done {
+  color: var(--signal-ok);
+}
+
+.checklist__body {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.checklist__body strong {
+  font-weight: 600;
+}

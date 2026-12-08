@@ -20,21 +20,21 @@ import { ErrorNotice, LoadingState } from "../components/ui";
 import { getConfig } from "../lib/config";
 
 const SECTIONS: Array<{ key: string; label: string; icon: ComponentType<IconProps> }> = [
-  { key: "overview", label: "Overview", icon: OverviewIcon },
-  { key: "agents", label: "Agents", icon: AgentsIcon },
-  { key: "integrations", label: "Integrations", icon: IntegrationsIcon },
-  { key: "approvals", label: "Approvals", icon: ApprovalsIcon },
-  { key: "workflows", label: "Workflows", icon: WorkflowsIcon },
-  { key: "settings", label: "Settings", icon: SettingsIcon },
+  { key: "overview", label: "Home", icon: OverviewIcon },
+  { key: "agents", label: "Your team", icon: AgentsIcon },
+  { key: "integrations", label: "Connections", icon: IntegrationsIcon },
+  { key: "approvals", label: "Waiting for you", icon: ApprovalsIcon },
+  { key: "workflows", label: "Automations", icon: WorkflowsIcon },
+  { key: "settings", label: "Workspace", icon: SettingsIcon },
 ];
 
 const TITLES: Record<string, string> = {
-  overview: "Overview",
-  agents: "Agents",
-  integrations: "Integrations",
-  approvals: "Approvals",
-  workflows: "Workflows",
-  settings: "Settings",
+  overview: "Home",
+  agents: "Your team",
+  integrations: "Connections",
+  approvals: "Waiting for you",
+  workflows: "Automations",
+  settings: "Workspace",
 };
 
 export function Console({ token }: { token: string }): JSX.Element {
@@ -62,14 +62,14 @@ function ConsoleShell(): JSX.Element {
         </div>
 
         <div className="tenant-select">
-          <label htmlFor="tenant">Tenant</label>
+          <label htmlFor="tenant">Your business</label>
           <select
             id="tenant"
             value={tenant?.id ?? ""}
             onChange={(event) => selectTenant(event.target.value)}
             disabled={tenants.length === 0}
           >
-            {tenants.length === 0 ? <option value="">No tenant yet</option> : null}
+            {tenants.length === 0 ? <option value="">No business yet</option> : null}
             {tenants.map((entry) => (
               <option key={entry.id} value={entry.id}>
                 {entry.name} · {entry.role}
@@ -79,7 +79,7 @@ function ConsoleShell(): JSX.Element {
         </div>
 
         <nav className="console__section" aria-label="Console sections">
-          <span className="console__section-label">Workspace</span>
+          <span className="console__section-label">What you can do</span>
           {SECTIONS.map((entry) => {
             const Icon = entry.icon;
             return (
@@ -119,8 +119,10 @@ function ConsoleShell(): JSX.Element {
         <header className="console__topbar">
           <h1>{TITLES[active] ?? "Overview"}</h1>
           <div className="console__topbar-meta">
-            <span>API · {getConfig().apiBaseUrl}</span>
-            <span>tenant · {tenant?.slug ?? "none"}</span>
+            <span>business · {tenant?.name ?? "none"}</span>
+            <span className="mono" title={`API ${getConfig().apiBaseUrl}`}>
+              {tenant?.slug ?? "not set"}
+            </span>
           </div>
         </header>
 

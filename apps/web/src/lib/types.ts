@@ -9,7 +9,17 @@ export interface AgentCatalog {
     approvalTools: string[];
     requiresApproval: boolean;
     implementationStatus: string;
+    systemPrompt: string;
   }>;
+}
+
+export interface AgentPromptResponse {
+  agentKey: string;
+  agentName?: string;
+  systemPrompt: string;
+  defaultPrompt?: string;
+  source: "default" | "custom";
+  updatedAt: string | null;
 }
 
 export type IntegrationTier = "direct" | "aggregator" | "fallback";

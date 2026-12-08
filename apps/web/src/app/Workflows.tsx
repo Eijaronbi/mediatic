@@ -53,8 +53,8 @@ export function Workflows(): JSX.Element {
       ) : null}
 
       <Card
-        title="Automation workflows"
-        subtitle="Scheduled and on-demand automations executed by the workflow runtime"
+        title="Routines that run on their own"
+        subtitle="Set them once and they keep working while you get on with your business"
         flush
       >
         {catalog.loading ? <LoadingState /> : null}

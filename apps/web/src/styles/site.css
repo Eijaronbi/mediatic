@@ -837,3 +837,25 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.faq {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.faq__item {
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.faq__question {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.faq__answer {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--ink-soft);
+}

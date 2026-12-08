@@ -2,97 +2,101 @@ import { navigate } from "../hooks/useHashPath";
 import { ArrowIcon } from "../components/icons";
 import { Logo } from "../components/ui";
 
-const CHECKS: Array<{ title: string; body: string }> = [
+const CONTROLS: Array<{ title: string; body: string }> = [
   {
-    title: "Credentials never reach the model",
-    body: "Provider tokens are resolved server-side by the integration layer, encrypted at rest, and scoped to one tenant.",
+    title: "Nothing is published without you",
+    body: "Every post, campaign and budget change waits in “Waiting for you” until someone approves it.",
   },
   {
-    title: "Deny first, then allow",
-    body: "Every tool call is filtered against a policy with explicit denies, spend caps and approval requirements.",
+    title: "Your budget is a hard limit",
+    body: "You set the cap. The agents work inside it, and they cannot raise it without asking you first.",
   },
   {
-    title: "Row level security on every tenant table",
-    body: "Tenant isolation is enforced in Postgres, not in application code, so a client-supplied tenant id cannot widen access.",
+    title: "Your logins stay yours",
+    body: "Access details are encrypted on our servers and never shown to the agents or to your browser.",
   },
   {
-    title: "An audit trail for every decision",
-    body: "Approvals, rejections, runs and tool calls are recorded with the actor, the target and the reason.",
+    title: "Your data stays yours",
+    body: "Every business is separated at the database level. Your campaigns and customers are never mixed with another business.",
+  },
+  {
+    title: "Every action is written down",
+    body: "Who approved what, what was published and when — all in a record you can read and export.",
   },
 ];
 
-const PLANS: Array<{
-  name: string;
-  price: string;
-  unit: string;
-  summary: string;
-  features: string[];
-  featured?: boolean;
-  cta: string;
-}> = [
+const NEVER: Array<{ title: string; body: string }> = [
   {
-    name: "Starter",
-    price: "$149",
-    unit: "per month",
-    summary: "One team proving the operating model on a single client.",
-    features: [
-      "1 workspace, 3 agents, 2 channels",
-      "Direct platform connections",
-      "Approval queue with reasons",
-      "Email support, business hours",
-    ],
-    cta: "Start with one campaign",
+    title: "They never change your billing or plan",
+    body: "No upgrades, no extra spend, no changes to how you pay a platform.",
   },
   {
-    name: "Growth",
-    price: "$490",
-    unit: "per month",
-    summary: "Agencies running many clients through one governed pipeline.",
-    features: [
-      "5 workspaces, full agent roster",
-      "Up to 10 channels per tenant",
-      "Spend caps and daily action limits",
-      "Audit log and Prometheus metrics",
-      "Priority support",
-    ],
-    featured: true,
-    cta: "Open the console",
+    title: "They never send money to themselves",
+    body: "Budget caps are enforced on every purchase, not checked afterwards.",
   },
   {
-    name: "Enterprise",
-    price: "Custom",
-    unit: "annual agreement",
-    summary: "Regulated teams that need their own cloud and their own keys.",
-    features: [
-      "Private deployment, SSO, SCIM",
-      "Customer-managed encryption keys",
-      "Dedicated automation runtime",
-      "Custom retention and residency",
-    ],
-    cta: "Talk to us",
+    title: "They never publish without approval",
+    body: "If a rule requires your sign-off, the work stops and waits for you.",
+  },
+  {
+    title: "They never delete your past work",
+    body: "Campaigns, drafts and reports stay available so you can always check what happened.",
+  },
+];
+
+const FAQ: Array<{ question: string; answer: string }> = [
+  {
+    question: "Do I still need to be in the ad accounts?",
+    answer:
+      "Only for the decisions. You connect your accounts once, your agents do the day-to-day work, and you approve the things that reach your customers or spend your money.",
+  },
+  {
+    question: "Will the agents change anything on their own?",
+    answer:
+      "No. Connecting an account does not change a single thing in it. Every publish, campaign change and budget adjustment is either within a limit you set, or it waits for you.",
+  },
+  {
+    question: "What does it cost?",
+    answer:
+      "It is free while we build with early users. Later it is one flat monthly price per business. We never take a percentage of your media spend — your budget goes straight from your account to the platforms.",
+  },
+  {
+    question: "Do I need to talk to it like a chatbot all day?",
+    answer:
+      "No. Set your goals and guardrails once. The agents then work in the background, and the console only asks you when there is a real decision to make.",
+  },
+  {
+    question: "Which platforms do you support?",
+    answer:
+      "Google Ads, Meta, TikTok, LinkedIn, Pinterest, Reddit, Snapchat, YouTube and WhatsApp, plus a few aggregators for reach. Each channel shows exactly what it can do before you connect it.",
+  },
+  {
+    question: "Can I change how an agent behaves?",
+    answer:
+      "Yes. Every agent has an instruction sheet you can rewrite in the console — budget limits, tone, what to focus on — and the change applies to its next run.",
   },
 ];
 
 export function Governance(): JSX.Element {
   return (
-    <section className="section section--ruled" id="security">
+    <section className="section section--ruled" id="control">
       <div className="section__head reveal">
         <div>
-          <span className="eyebrow">Governance</span>
+          <span className="eyebrow">You stay in charge</span>
           <h2 className="section__title">
-            The part that decides whether an agent is allowed to press publish.
+            The agents do the work. You keep the keys, the budget and the final say.
           </h2>
         </div>
         <p className="section__lede">
-          An agent that can spend money is an agent that needs a policy. mediatic treats the
-          executor as the authority: the model proposes, the policy decides, and a human
-          signs off where the policy says a human must.
+          An agent that can spend money needs rules, not promises. Every guardrail here is
+          enforced in the platform, not just written in a prompt — so the limits hold even if an
+          agent tries to stretch them.
         </p>
       </div>
 
       <div className="governance">
         <div className="checklist reveal">
-          {CHECKS.map((check) => (
+          {CONTROLS.map((check) => (
             <article className="checklist__item" key={check.title}>
               <h3>{check.title}</h3>
               <p>{check.body}</p>
@@ -100,12 +104,18 @@ export function Governance(): JSX.Element {
           ))}
         </div>
 
-        <div className="quote reveal">
-          <p>
-            “We stopped asking which tool published the ad. The trail already says who, what,
-            under which policy, and with whose key.”
-          </p>
-          <footer>Head of growth operations · multi-brand retail group</footer>
+        <div className="reveal">
+          <h3 className="section__title" style={{ fontSize: "28px" }}>
+            What your agents will never do
+          </h3>
+          <div className="checklist">
+            {NEVER.map((item) => (
+              <article className="checklist__item" key={item.title}>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </article>
+            ))}
+          </div>
         </div>
       </div>
     </section>
@@ -117,40 +127,84 @@ export function Pricing(): JSX.Element {
     <section className="section section--ruled" id="pricing">
       <div className="section__head reveal">
         <div>
-          <span className="eyebrow">Pricing</span>
-          <h2 className="section__title">Priced per operating team, not per ad account.</h2>
+          <span className="eyebrow">Cost</span>
+          <h2 className="section__title">
+            One flat price per business. Never a percentage of your ad spend.
+          </h2>
         </div>
         <p className="section__lede">
-          mediatic is the layer that runs your campaigns. Media spend still flows directly from
-          your ad accounts to Meta, Google and the rest, so the platform never takes a
-          percentage of your budget.
+          Your media budget never passes through us: money moves from your ad account straight to
+          Meta, Google and the rest. We charge for running the layer that does the work — and
+          while we build with early users, that is free.
         </p>
       </div>
 
       <div className="pricing reveal">
-        {PLANS.map((plan) => (
-          <article className={plan.featured ? "plan plan--featured" : "plan"} key={plan.name}>
-            <div>
-              <h3 className="plan__name">{plan.name}</h3>
-              <p className="muted" style={{ marginTop: "6px" }}>
-                {plan.summary}
-              </p>
-            </div>
-            <div className="plan__price">
-              {plan.price} <small>{plan.unit}</small>
-            </div>
-            <ul className="plan__features">
-              {plan.features.map((feature) => (
-                <li key={feature}>{feature}</li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              className={plan.featured ? "btn btn--accent" : "btn"}
-              onClick={() => navigate("/console/overview")}
-            >
-              {plan.cta}
-            </button>
+        <article className="plan plan--featured">
+          <div>
+            <h3 className="plan__name">Early access</h3>
+            <p className="muted" style={{ marginTop: "6px" }}>
+              For the businesses helping us shape it.
+            </p>
+          </div>
+          <div className="plan__price">
+            Free <small>while we build together</small>
+          </div>
+          <ul className="plan__features">
+            <li>Your own ad accounts and channels</li>
+            <li>The full agent team with editable instructions</li>
+            <li>Approvals, budgets and guardrails</li>
+            <li>Direct access to the people building it</li>
+          </ul>
+          <button
+            type="button"
+            className="btn btn--accent"
+            onClick={() => navigate("/console/overview")}
+          >
+            Start free
+          </button>
+        </article>
+
+        <article className="plan">
+          <div>
+            <h3 className="plan__name">At launch</h3>
+            <p className="muted" style={{ marginTop: "6px" }}>
+              For agencies and teams running several brands.
+            </p>
+          </div>
+          <div className="plan__price">
+            One price <small>per business, per month</small>
+          </div>
+          <ul className="plan__features">
+            <li>Everything in early access</li>
+            <li>Multiple brands and workspaces</li>
+            <li>Shared approvals and team roles</li>
+            <li>Priority support</li>
+          </ul>
+          <button type="button" className="btn" onClick={() => navigate("/console/signup")}>
+            Join early access
+          </button>
+        </article>
+      </div>
+    </section>
+  );
+}
+
+export function Faq(): JSX.Element {
+  return (
+    <section className="section section--ruled" id="faq">
+      <div className="section__head reveal">
+        <div>
+          <span className="eyebrow">Questions</span>
+          <h2 className="section__title">The things people ask us first.</h2>
+        </div>
+      </div>
+
+      <div className="faq reveal">
+        {FAQ.map((item) => (
+          <article className="faq__item" key={item.question}>
+            <h3 className="faq__question">{item.question}</h3>
+            <p className="faq__answer">{item.answer}</p>
           </article>
         ))}
       </div>
@@ -165,7 +219,7 @@ export function CallToAction(): JSX.Element {
         <h2 className="cta__title">Bring one campaign. Watch it travel end to end.</h2>
         <div className="row">
           <button type="button" className="btn btn--accent" onClick={() => navigate("/console/overview")}>
-            Open the console <ArrowIcon />
+            Start free <ArrowIcon />
           </button>
           <button type="button" className="btn" onClick={() => navigate("/console/signin")}>
             Sign in
@@ -183,65 +237,60 @@ export function Footer(): JSX.Element {
         <div>
           <Logo />
           <p className="footer__blurb">
-            An operating system for AI marketing and advertising. Plan, create, distribute and
-            govern every channel from one place.
+            AI agents that run your ads: research, creative, publishing, media buying and
+            reporting, with you approving every important step.
           </p>
         </div>
         <div className="footer__col">
-          <h4>Platform</h4>
+          <h4>How it works</h4>
           <ul>
             <li>
-              <a href="#agents">Agent registry</a>
+              <a href="#how-it-works">The four steps</a>
             </li>
             <li>
-              <a href="#integrations">Integrations</a>
+              <a href="#your-agents">What the agents do</a>
             </li>
             <li>
-              <a href="#platform">Operating model</a>
-            </li>
-            <li>
-              <a href="#security">Governance</a>
+              <a href="#agents">Your team</a>
             </li>
           </ul>
         </div>
         <div className="footer__col">
-          <h4>Build</h4>
+          <h4>Channels</h4>
           <ul>
             <li>
-              <a href="#pricing">Pricing</a>
+              <a href="#integrations">What you can connect</a>
+            </li>
+            <li>
+              <a href="#control">You stay in charge</a>
+            </li>
+            <li>
+              <a href="#faq">Questions</a>
+            </li>
+          </ul>
+        </div>
+        <div className="footer__col">
+          <h4>Get started</h4>
+          <ul>
+            <li>
+              <button type="button" className="footer__link" onClick={() => navigate("/console/signup")}>
+                Start free
+              </button>
             </li>
             <li>
               <button type="button" className="footer__link" onClick={() => navigate("/console/signin")}>
-                Console
+                Sign in
               </button>
             </li>
             <li>
-              <button type="button" className="footer__link" onClick={() => navigate("/console/settings")}>
-                Service status
-              </button>
-            </li>
-          </ul>
-        </div>
-        <div className="footer__col">
-          <h4>Company</h4>
-          <ul>
-            <li>
-              <a href="#security">Security</a>
-            </li>
-            <li>
-              <a href="#pricing">Contact sales</a>
-            </li>
-            <li>
-              <button type="button" className="footer__link" onClick={() => navigate("/console/overview")}>
-                Documentation
-              </button>
+              <a href="#pricing">Cost</a>
             </li>
           </ul>
         </div>
       </div>
       <div className="footer__base">
         <span>© 2026 mediatic</span>
-        <span>Backend, queues and automations run on infrastructure you can inspect</span>
+        <span>Your ad budget always goes straight from your accounts to the platforms</span>
       </div>
     </footer>
   );

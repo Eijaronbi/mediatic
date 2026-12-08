@@ -47,8 +47,8 @@ export function Approvals(): JSX.Element {
       {error ? <ErrorNotice message={error} /> : null}
 
       <Card
-        title="Waiting for a decision"
-        subtitle="Only owners, admins and approvers can sign these off"
+        title="Waiting for you"
+        subtitle="Nothing goes live or spends money until you say yes here"
         flush
       >
         {approvals.loading ? <LoadingState /> : null}
@@ -104,7 +104,7 @@ export function Approvals(): JSX.Element {
         ) : null}
       </Card>
 
-      <Card title="Reason for the next decision" subtitle="Stored with the audit record">
+      <Card title="Add a note" subtitle="Your reason is stored with the decision, so you can see it later">
         <Field label="Reason (optional)">
           <input
             value={reason}
@@ -114,7 +114,7 @@ export function Approvals(): JSX.Element {
         </Field>
       </Card>
 
-      <Card title="Decided" subtitle="The audit trail of previous decisions" flush>
+      <Card title="Already decided" subtitle="A record of what was approved and why" flush>
         {decided.length === 0 ? <EmptyState message="No decisions recorded yet." /> : null}
         {decided.length > 0 ? (
           <table className="table">

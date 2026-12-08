@@ -3,7 +3,7 @@ import { Nav } from "./Nav";
 import { Hero } from "./Hero";
 import { Platform } from "./Platform";
 import { AgentRoster, IntegrationWall } from "./Registry";
-import { CallToAction, Footer, Governance, Pricing } from "./Governance";
+import { CallToAction, Faq, Footer, Governance, Pricing } from "./Governance";
 
 export function Landing(): JSX.Element {
   useReveal();
@@ -21,6 +21,7 @@ export function Landing(): JSX.Element {
         <IntegrationWall />
         <Governance />
         <Pricing />
+        <Faq />
         <CallToAction />
       </main>
       <Footer />

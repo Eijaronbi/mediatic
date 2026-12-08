@@ -18,6 +18,17 @@ function statusTone(status: string): "ok" | "warn" | "neutral" {
   return "neutral";
 }
 
+const ROLE_BY_KIND: Record<string, string> = {
+  strategist: "Plans the campaigns and keeps everything pointed at one goal",
+  researcher: "Learns your market, your customers and your competitors",
+  copywriter: "Writes your posts, captions and ad copy in your voice",
+  designer: "Turns a brief into images, carousels and video",
+  publisher: "Posts and schedules your content on the connected channels",
+  media_buyer: "Builds and runs your campaigns inside your budget",
+  analyst: "Reads the numbers and explains what they mean",
+  optimizer: "Improves what is already running, within your guardrails",
+};
+
 export function AgentRoster(): JSX.Element {
   const catalog = useApi<AgentCatalog>("/v1/agents");
 
@@ -25,22 +36,22 @@ export function AgentRoster(): JSX.Element {
     <section className="section section--ruled" id="agents">
       <div className="section__head reveal">
         <div>
-          <span className="eyebrow">The agent registry</span>
+          <span className="eyebrow">Your team</span>
           <h2 className="section__title">
-            A roster with declared tools, not a black box with a chat box.
+            Specialists, not a black box with a chat window.
           </h2>
         </div>
         <p className="section__lede">
-          Each agent has a role, a default model, and an explicit list of tools it may request.
-          The executor filters that list against the tenant policy before anything runs, so
-          capability is a configuration decision rather than a prompt decision.
+          Each agent has one job, a clear list of what it may do, and its own instructions that
+          you can rewrite in the console. When an agent needs something outside its job, it asks
+          for a decision instead of guessing.
         </p>
       </div>
 
-      {catalog.loading ? <LoadingState label="Reading the agent registry" /> : null}
+      {catalog.loading ? <LoadingState label="Loading your team" /> : null}
       {catalog.error ? <ErrorNotice message={catalog.error} /> : null}
       {catalog.data && catalog.data.agents.length === 0 ? (
-        <EmptyState message="No agents are registered yet." />
+        <EmptyState message="Your team is being set up." />
       ) : null}
 
       {catalog.data ? (
@@ -49,14 +60,18 @@ export function AgentRoster(): JSX.Element {
             <article className="roster__row" key={agent.key}>
               <div>
                 <div className="roster__name">{agent.name}</div>
-                <div className="roster__kind">{agent.kind}</div>
+                <div className="roster__kind">
+                  {ROLE_BY_KIND[agent.kind] ?? agent.kind}
+                </div>
               </div>
               <div>
                 <Badge tone={agent.requiresApproval ? "warn" : "neutral"}>
-                  {agent.requiresApproval ? "approval" : "autonomous"}
+                  {agent.requiresApproval ? "asks you first" : "runs on its own"}
                 </Badge>
               </div>
-              <div className="roster__tools">{agent.tools.length > 0 ? agent.tools.join(" · ") : "no tools"}</div>
+              <div className="roster__tools">
+                {agent.tools.length > 0 ? agent.tools.join(" · ") : "no tools"}
+              </div>
               <div>
                 <Badge tone={statusTone(agent.implementationStatus)}>{agent.implementationStatus}</Badge>
               </div>
@@ -75,20 +90,19 @@ export function IntegrationWall(): JSX.Element {
     <section className="section section--ruled" id="integrations">
       <div className="section__head reveal">
         <div>
-          <span className="eyebrow">Channel coverage</span>
+          <span className="eyebrow">Channels</span>
           <h2 className="section__title">
-            Direct platform APIs first. Aggregators only where they add reach.
+            Connect the channels you already advertise on.
           </h2>
         </div>
         <p className="section__lede">
-          Every provider declares the platforms it speaks to and the capabilities it exposes.
-          Direct integrations are the primary path because they keep the tenant's own
-          credentials, permissions and rate limits; a unified provider is a fallback, never
-          the default.
+          We talk to each platform directly, so your campaigns, your permissions and your
+          billing stay exactly where they are. Where a channel is only reachable through an
+          aggregator, we say so plainly instead of pretending it is native.
         </p>
       </div>
 
-      {catalog.loading ? <LoadingState label="Reading the provider registry" /> : null}
+      {catalog.loading ? <LoadingState label="Loading the channels you can connect" /> : null}
       {catalog.error ? <ErrorNotice message={catalog.error} /> : null}
 
       {catalog.data ? (
@@ -97,15 +111,19 @@ export function IntegrationWall(): JSX.Element {
             <article className="integration" key={provider.provider}>
               <div className="integration__head">
                 <span className="integration__name">{provider.displayName}</span>
-                <Badge tone={tierTone(provider.tier)}>{provider.tier}</Badge>
+                <Badge tone={tierTone(provider.tier)}>
+                  {provider.tier === "direct" ? "direct" : provider.tier}
+                </Badge>
               </div>
               <div className="integration__platforms">{provider.platforms.join(" · ")}</div>
               <div className="row">
                 <Badge tone={verificationTone(provider.verificationStatus)}>
-                  {provider.verificationStatus}
+                  {provider.verificationStatus === "verified"
+                    ? "ready to use"
+                    : "needs your API keys"}
                 </Badge>
                 <span className="faint mono">
-                  {provider.capabilities.length} capabilities
+                  {provider.capabilities.length} things it can do
                 </span>
               </div>
             </article>

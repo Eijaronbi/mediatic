@@ -2,11 +2,11 @@ import { Logo } from "../components/ui";
 import { navigate } from "../hooks/useHashPath";
 
 const LINKS: Array<{ id: string; label: string }> = [
-  { id: "platform", label: "Platform" },
-  { id: "agents", label: "Agents" },
-  { id: "integrations", label: "Integrations" },
-  { id: "security", label: "Governance" },
-  { id: "pricing", label: "Pricing" },
+  { id: "how-it-works", label: "How it works" },
+  { id: "your-agents", label: "Your agents" },
+  { id: "integrations", label: "Channels" },
+  { id: "control", label: "Control" },
+  { id: "faq", label: "Questions" },
 ];
 
 export function Nav(): JSX.Element {
@@ -33,7 +33,7 @@ export function Nav(): JSX.Element {
             Sign in
           </button>
           <button type="button" className="btn btn--primary" onClick={() => navigate("/console/signup")}>
-            Open console
+            Start free
           </button>
         </div>
       </div>
