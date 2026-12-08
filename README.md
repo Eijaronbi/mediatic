@@ -21,7 +21,7 @@ mediatic operates from Nigeria. Its customers are international.
 | **Agents** | 7 registered agents with policies, guards and approval gates |
 | **Workflows** | 4 definitions rendered into n8n workflows from a single source of truth |
 | **Database** | 7 migrations · 19 tables · 36 row level security policies · 43 indexes |
-| **Docs** | [HTML README](./README.html) · [Setup](./docs/SETUP.md) · [Deployment](./docs/DEPLOYMENT.md) · [Architecture](./docs/ARCHITECTURE.md) · [Security](./docs/SECURITY.md) · [Website report](./docs/WEBSITE_REPORT.html) |
+| **Docs** | [HTML README](./README.html) · [Setup](./docs/SETUP.md) · [Deployment](./docs/DEPLOYMENT.md) · [Vercel](./docs/VERCEL.md) · [Architecture](./docs/ARCHITECTURE.md) · [Security](./docs/SECURITY.md) · [Website report](./docs/WEBSITE_REPORT.html) |
 
 ---
 
@@ -187,13 +187,15 @@ report.
 
 Hash-routed single page app served from the same nginx instance as the marketing site.
 
-- **Overview** — registered agents, connected channels, pending approvals, workspaces, live service
-  status.
-- **Agents** — every agent with its kind, policy and implementation status.
-- **Integrations** — provider readiness, missing environment variables, connect, refresh, verify.
-- **Approvals** — the human decision queue with reason capture.
-- **Workflows** — the workflow catalogue and manual triggers.
-- **Settings** — tenant, workspace and runtime configuration.
+- **Home** — what the agents have been doing, a plain request composer, a getting-started
+  checklist and live service status.
+- **Your team** — every agent, its job in plain words, and the instruction sheet you can rewrite
+  in your own words (saved per tenant, resettable to the default).
+- **Connections** — the channels you have connected, the channels you can connect, and one-click
+  authorisation.
+- **Waiting for you** — the decisions that need a human, with a reason and a full history.
+- **Automations** — the routines that run on their own, with manual triggers.
+- **Workspace** — your account, appearance and the connection this console is using.
 
 ---
 
@@ -334,6 +336,7 @@ entry in the registry, a row in `.env.example`, and a test.
 | --- | --- |
 | [docs/SETUP.md](./docs/SETUP.md) | Go-live checklist, provider by provider |
 | [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) | Deployment contract and migration order |
+| [docs/VERCEL.md](./docs/VERCEL.md) | Deploying the console tier to Vercel (web + runtime config function) |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | Boundaries, data flow and design decisions |
 | [docs/SECURITY.md](./docs/SECURITY.md) | Threat model, grants, custody and redaction |
 | [docs/WEBSITE_REPORT.html](./docs/WEBSITE_REPORT.html) | Website and console report with live evidence |
