@@ -10,6 +10,15 @@ export interface AgentSpec {
   tools: string[];
   /** Tool names that require a human decision before execution. */
   approvalTools: string[];
+  /**
+   * Skills this role uses.
+   *
+   * A skill is a named, reusable way of working: a packaged procedure with
+   * its own tools and reference material. The catalogue below maps each
+   * agent role to the skills that fit its job, so an agent run can be given
+   * the right procedure instead of a vague instruction.
+   */
+  skills: string[];
   requiresApproval: boolean;
   defaultPolicy: ToolPolicy;
   /** Agent kind is implemented only after the foundation is verified. */
@@ -40,6 +49,7 @@ export const AGENT_SPECS: AgentSpec[] = [
     defaultModel: "claude-sonnet-5-5",
     tools: [],
     approvalTools: [],
+    skills: ["business-strategist", "trend-researcher", "pricing-analyst"],
     requiresApproval: true,
     defaultPolicy: { ...DEFAULT_TOOL_POLICY },
     implementationStatus: "foundation",
@@ -54,6 +64,7 @@ export const AGENT_SPECS: AgentSpec[] = [
     defaultModel: "claude-sonnet-5-5",
     tools: [],
     approvalTools: [],
+    skills: ["trend-researcher", "last30days", "agent-reach"],
     requiresApproval: false,
     defaultPolicy: { ...DEFAULT_TOOL_POLICY },
     implementationStatus: "foundation",
@@ -68,6 +79,7 @@ export const AGENT_SPECS: AgentSpec[] = [
     defaultModel: "claude-sonnet-5-5",
     tools: [],
     approvalTools: [],
+    skills: ["humanizer", "content-creator", "social-media-strategist", "mediatic-content-creation"],
     requiresApproval: true,
     defaultPolicy: { ...DEFAULT_TOOL_POLICY },
     implementationStatus: "foundation",
@@ -82,6 +94,7 @@ export const AGENT_SPECS: AgentSpec[] = [
     defaultModel: "claude-sonnet-5-5",
     tools: [],
     approvalTools: ["render_image", "render_video"],
+    skills: ["nano-banana", "canvas-design", "banner-design", "video", "mediatic-content-creation"],
     requiresApproval: true,
     defaultPolicy: { ...DEFAULT_TOOL_POLICY },
     implementationStatus: "foundation",
@@ -96,6 +109,7 @@ export const AGENT_SPECS: AgentSpec[] = [
     defaultModel: "claude-sonnet-5-5",
     tools: ["publish_post", "publish_media", "publish_video"],
     approvalTools: ["publish_post", "publish_media", "publish_video"],
+    skills: ["multi-platform-publisher", "social-media-strategist", "mediatic-content-creation"],
     requiresApproval: true,
     defaultPolicy: { ...DEFAULT_TOOL_POLICY },
     implementationStatus: "foundation",
@@ -110,6 +124,7 @@ export const AGENT_SPECS: AgentSpec[] = [
     defaultModel: "claude-sonnet-5-5",
     tools: ["create_campaign", "update_budget", "pause_campaign"],
     approvalTools: ["create_campaign", "update_budget", "pause_campaign"],
+    skills: ["ad-creative-strategist", "ppc-campaign-strategist", "paid-media-auditor", "paid-social-strategist"],
     requiresApproval: true,
     defaultPolicy: { ...DEFAULT_TOOL_POLICY, maxDailySpend: 500 },
     implementationStatus: "foundation",
@@ -124,6 +139,7 @@ export const AGENT_SPECS: AgentSpec[] = [
     defaultModel: "claude-sonnet-5-5",
     tools: ["read_analytics", "read_content"],
     approvalTools: [],
+    skills: ["analytics-reporter", "experiment-tracker"],
     requiresApproval: false,
     defaultPolicy: { ...DEFAULT_TOOL_POLICY },
     implementationStatus: "foundation",
@@ -138,6 +154,7 @@ export const AGENT_SPECS: AgentSpec[] = [
     defaultModel: "claude-sonnet-5-5",
     tools: ["update_budget", "pause_campaign", "read_analytics"],
     approvalTools: ["update_budget", "pause_campaign"],
+    skills: ["ad-creative-strategist", "ppc-campaign-strategist", "analytics-reporter"],
     requiresApproval: true,
     defaultPolicy: { ...DEFAULT_TOOL_POLICY, maxDailySpend: 500 },
     implementationStatus: "foundation",

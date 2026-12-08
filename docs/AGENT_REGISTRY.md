@@ -17,6 +17,31 @@ request, and which of those tools need a human decision.
 | `analyst` | analyst | read_analytics, read_content | no | foundation |
 | `optimizer` | optimizer | update_budget, pause_campaign, read_analytics | yes | foundation |
 
+## Instructions and skills
+
+Each agent carries a default `systemPrompt` — what the role is accountable for and what it must
+never do — and the list of skills it follows. A tenant can edit the prompt in the console; the
+edited copy is stored on the tenant's agent row and the default can be restored at any time.
+
+| Key | Default prompt | Skills |
+| --- | --- | --- |
+| `strategist` | plan, channel mix, budget split, in the owner's language | business-strategist, trend-researcher, pricing-analyst |
+| `researcher` | market, competitors, audience, brand voice | trend-researcher, last30days, agent-reach |
+| `copywriter` | platform-native copy in the business's voice | humanizer, content-creator, social-media-strategist, mediatic-content-creation |
+| `designer` | direction plus a finished asset | nano-banana, canvas-design, banner-design, video, mediatic-content-creation |
+| `publisher` | approved work only, published and recorded | multi-platform-publisher, social-media-strategist, mediatic-content-creation |
+| `media_buyer` | measurable campaigns inside the budget | ad-creative-strategist, ppc-campaign-strategist, paid-media-auditor, paid-social-strategist |
+| `analyst` | the numbers, then what to do | analytics-reporter, experiment-tracker |
+| `optimizer` | small changes inside the mandate | ad-creative-strategist, ppc-campaign-strategist, analytics-reporter |
+
+Prompt endpoints (tenant-scoped, role checked, audited):
+
+```
+GET  /v1/tenants/:tenantId/agents/:agentKey/prompt
+PUT  /v1/tenants/:tenantId/agents/:agentKey/prompt
+POST /v1/tenants/:tenantId/agents/:agentKey/prompt/reset
+```
+
 `foundation` means the agent is registered and its policy is enforced, but its full
 marketing workflow is not implemented yet. The brief was explicit: establish the
 foundation first, do not build every agent at once.

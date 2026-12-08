@@ -81,6 +81,7 @@ export function registerAgentRoutes(
       defaultModel: spec.defaultModel,
       tools: spec.tools,
       approvalTools: spec.approvalTools,
+      skills: spec.skills,
       requiresApproval: spec.requiresApproval,
       implementationStatus: spec.implementationStatus,
       systemPrompt: spec.systemPrompt,

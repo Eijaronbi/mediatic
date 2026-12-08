@@ -53,6 +53,38 @@ export const WORKFLOW_DEFINITIONS: WorkflowDefinition[] = [
     payloadSchema: { tenantId: "string", workspaceId: "string" },
   },
   {
+    key: "ads_pipeline",
+    name: "Ads pipeline, end to end",
+    description:
+      "Runs the whole advertising pipeline on the mediatic API: strategy, research, creative, approval, publishing, media buying, optimisation and reporting.",
+    webhookPath: "mediatic/pipeline/ads",
+    queue: "agent-runs",
+    requiresActiveWorkflow: true,
+    payloadSchema: {
+      tenantId: "string",
+      workspaceId: "string",
+      objective: "string",
+      brief: "string",
+      budgetCap: "number",
+      channels: "string",
+    },
+  },
+  {
+    key: "account_connection",
+    name: "Connect and verify a channel account",
+    description:
+      "Connects a third-party channel account: starts the authorisation, waits for the owner, verifies the connection and checks the account against the platform's own API.",
+    webhookPath: "mediatic/integrations/connect",
+    queue: "integrations",
+    requiresActiveWorkflow: true,
+    payloadSchema: {
+      tenantId: "string",
+      provider: "string",
+      platform: "string",
+      connectionId: "string",
+    },
+  },
+  {
     key: "approval_escalation",
     name: "Approval escalation",
     description: "Notifies approvers when a pending approval ages past its window.",

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -83,6 +84,17 @@ await mkdir(outputDir, { recursive: true });
 
 for (const definition of definitions) {
   const file = join(outputDir, `${definition.key}.json`);
+
+  // Hand-authored workflows (the full pipelines) are committed as real n8n
+  // workflows. Never overwrite them with the generated stub.
+  if (existsSync(file)) {
+    const current = await readFile(file, "utf8");
+    if (current.includes('"x-mediatic-authored": true')) {
+      console.log(`kept ${file} (hand-authored workflow)`);
+      continue;
+    }
+  }
+
   await writeFile(file, `${JSON.stringify(workflowFile(definition), null, 2)}\n`, "utf8");
   console.log(`wrote ${file}`);
 }

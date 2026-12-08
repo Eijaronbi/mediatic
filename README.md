@@ -210,6 +210,8 @@ catalogue in the console and the runtime that executes are the same source of tr
 | `nightly_analytics_pull` | nightly | Pulls channel analytics and updates the reporting store |
 | `campaign_optimization_cycle` | scheduled | Runs the optimisation loop over live campaigns |
 | `approval_escalation` | event | Escalates approvals that wait past their window |
+| `ads_pipeline` | webhook + hourly | The whole advertising pipeline on the mediatic API: strategy → research → creative → approval → publishing → media buying → optimisation → reporting |
+| `account_connection` | webhook | Connects a third-party channel account, waits for the owner to authorise, verifies the connection and checks the account against the platform's own API |
 
 ```bash
 node scripts/generate-n8n-workflows.mjs
@@ -219,6 +221,41 @@ bash scripts/import-n8n-workflows.sh
 > **n8n 3.4.3 note.** Webhooks register when a workflow is published while the server is running.
 > Import with `--userId`, then publish with `publish:workflow --id=<id>`, and confirm the route in
 > the `webhook_entity` table.
+
+> **Selling the platform as an n8n agent.** `ads_pipeline` and `account_connection` are full n8n
+> workflows, not stubs: the first drives the pipeline through the mediatic API, the second drives
+> the third-party account connection and verification. Point n8n at them with
+> `MEDIATIC_API_URL` and `MEDIATIC_TOKEN`, and the tenant id in the payload.
+
+---
+
+## Agent instructions and skills
+
+Every agent role carries a default system prompt (written for the business, not the engineer) and a
+list of the skills it follows. The owner can rewrite the prompt per tenant in the console
+(**Your team**), and the change applies to the next run.
+
+```bash
+GET  /v1/tenants/:tenantId/agents/:agentKey/prompt
+PUT  /v1/tenants/:tenantId/agents/:agentKey/prompt
+POST /v1/tenants/:tenantId/agents/:agentKey/prompt/reset
+```
+
+| Role | Skills |
+| --- | --- |
+| strategist | business-strategist, trend-researcher, pricing-analyst |
+| researcher | trend-researcher, last30days, agent-reach |
+| copywriter | humanizer, content-creator, social-media-strategist, mediatic-content-creation |
+| designer | nano-banana, canvas-design, banner-design, video, mediatic-content-creation |
+| publisher | multi-platform-publisher, social-media-strategist, mediatic-content-creation |
+| media_buyer | ad-creative-strategist, ppc-campaign-strategist, paid-media-auditor, paid-social-strategist |
+| analyst | analytics-reporter, experiment-tracker |
+| optimizer | ad-creative-strategist, ppc-campaign-strategist, analytics-reporter |
+
+The content-creation skill is committed in this repository at
+[`skills/mediatic-content-creation`](./skills/mediatic-content-creation/SKILL.md): brand research
+with Playwright, a deterministic Remotion effects library, render and QC strategy, and the
+mediatic publishing path.
 
 ---
 
@@ -337,6 +374,7 @@ entry in the registry, a row in `.env.example`, and a test.
 | [docs/SETUP.md](./docs/SETUP.md) | Go-live checklist, provider by provider |
 | [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) | Deployment contract and migration order |
 | [docs/VERCEL.md](./docs/VERCEL.md) | Deploying the console tier to Vercel (web + runtime config function) |
+| [skills/mediatic-content-creation/SKILL.md](./skills/mediatic-content-creation/SKILL.md) | The content-creation skill: brand research, Remotion video, render QA, publishing |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | Boundaries, data flow and design decisions |
 | [docs/SECURITY.md](./docs/SECURITY.md) | Threat model, grants, custody and redaction |
 | [docs/WEBSITE_REPORT.html](./docs/WEBSITE_REPORT.html) | Website and console report with live evidence |

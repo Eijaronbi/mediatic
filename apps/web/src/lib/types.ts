@@ -6,6 +6,7 @@ export interface AgentCatalog {
     description: string;
     defaultModel: string;
     tools: string[];
+    skills: string[];
     approvalTools: string[];
     requiresApproval: boolean;
     implementationStatus: string;

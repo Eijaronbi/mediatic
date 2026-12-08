@@ -62,6 +62,8 @@ export function Agents(): JSX.Element {
   const [runError, setRunError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const selectedAgent = catalog.data?.agents.find((agent) => agent.key === selected) ?? null;
+
   const tools = useApi<AgentToolsResponse>(
     tenantId && selected ? `/v1/tenants/${tenantId}/agents/${selected}/tools` : null,
     token,
@@ -170,6 +172,11 @@ export function Agents(): JSX.Element {
                       <Badge tone={agent.requiresApproval ? "warn" : "neutral"}>
                         {agent.requiresApproval ? "checks with you first" : "runs on its own"}
                       </Badge>
+                      {(agent.skills ?? []).map((skill) => (
+                        <Badge key={skill} tone="neutral">
+                          {skill.replace(/-/g, " ")}
+                        </Badge>
+                      ))}
                     </span>
                   </span>
                 </button>
@@ -181,7 +188,11 @@ export function Agents(): JSX.Element {
 
       <div className="stack">
         <Card
-          title={selected ? `How ${selected} should work` : "How your agent should work"}
+          title={
+            selectedAgent
+              ? `How ${selectedAgent.name} should work`
+              : "How your agent should work"
+          }
           subtitle="Your instruction sheet. Change it to match your business — products, tone, offers, and anything it must never do."
         >
           {!selected ? (
@@ -228,6 +239,7 @@ export function Agents(): JSX.Element {
         </Card>
 
         {selected ? (
+          <>
           <Card title="What this agent can do" subtitle="The tools it is allowed to use">
             {tools.loading ? <LoadingState /> : null}
             {tools.error ? <ErrorNotice message={tools.error} /> : null}
@@ -245,6 +257,23 @@ export function Agents(): JSX.Element {
               </div>
             ) : null}
           </Card>
+
+          <Card title="How it works" subtitle="The procedures it follows">
+            {catalog.data ? (
+              <div className="row">
+                {(catalog.data.agents.find((agent) => agent.key === selected)?.skills ?? []).map((skill) => (
+                  <Badge key={skill} tone="neutral">
+                    {skill.replace(/-/g, " ")}
+                  </Badge>
+                ))}
+              </div>
+            ) : null}
+            <p className="muted" style={{ marginTop: "10px" }}>
+              Each procedure is a packaged way of working, so this agent does the job the way your
+              business expects it to.
+            </p>
+          </Card>
+          </>
         ) : null}
 
         <Card
