@@ -13,6 +13,11 @@ the automation runtime stay where they are — on your own machines or your own 
 | `apps/api` (Fastify) | Your infrastructure | Needs Postgres, Redis and the provider credentials |
 | Postgres, Redis, n8n | Your infrastructure | Stateful services do not belong on a serverless platform |
 
+> The import bundle for both Vercel and n8n lives in [`deploy/`](../deploy/README.md): the
+> Vercel config, the two n8n workflows and the environment variables in one place.
+> The Vercel "services" (multi-service) notes are kept verbatim in
+> [`VERCEL-SERVICES.txt`](./VERCEL-SERVICES.txt) for when the API tier moves to Vercel too.
+
 ## 1. Project settings
 
 | Setting | Value |

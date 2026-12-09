@@ -1,0 +1,899 @@
+{
+  "name": "Mediatic \u00b7 Connect and verify a channel account",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mediatic/integrations/connect",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "dd2e764a-0000-4000-8000-dd2e764a8502",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        300
+      ],
+      "webhookId": "mediatic-integrations-connect",
+      "notes": "Triggered by mediatic when a campaign run starts, or called directly."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "tenantId",
+              "value": "={{ $json.tenantId || $vars.MEDIATIC_TENANT_ID || '00000000-0000-4000-8000-000000000000' }}",
+              "type": "string"
+            },
+            {
+              "name": "provider",
+              "value": "={{ $json.provider || 'meta' }}",
+              "type": "string"
+            },
+            {
+              "name": "platform",
+              "value": "={{ $json.platform || $json.provider || 'meta' }}",
+              "type": "string"
+            },
+            {
+              "name": "connectionId",
+              "value": "={{ $json.connectionId || 'primary' }}",
+              "type": "string"
+            },
+            {
+              "name": "apiBaseUrl",
+              "value": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8867a951-0000-4000-8000-8867a951c0cd",
+      "name": "Connection request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        300
+      ],
+      "notes": "Which account to connect, and which tenant owns it."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/integrations/catalog'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "73690bd2-0000-4000-8000-73690bd27b3c",
+      "name": "Read the provider catalogue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "The catalogue tells us which platforms and capabilities each provider supports.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Connection request').item.json.tenantId + '/integrations'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ provider: $('Connection request').item.json.provider, platform: $('Connection request').item.json.platform, connectionId: $('Connection request').item.json.connectionId }) }}"
+      },
+      "id": "088d0c32-0000-4000-8000-088d0c327e47",
+      "name": "Start the connection",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        940,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Main platform API: creates the pending connection and returns the third-party authorisation URL.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "authorizationUrl",
+              "value": "={{ $json.authorizationUrl || '' }}",
+              "type": "string"
+            },
+            {
+              "name": "connectionId",
+              "value": "={{ $json.connectionId || '' }}",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "value": "={{ $json.status || 'pending' }}",
+              "type": "string"
+            },
+            {
+              "name": "tenantId",
+              "value": "={{ $('Connection request').item.json.tenantId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "520bc299-0000-4000-8000-520bc29923f5",
+      "name": "Authorisation link",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1180,
+        300
+      ],
+      "notes": "The owner opens this link and authorises the platform."
+    },
+    {
+      "parameters": {
+        "amount": 30,
+        "unit": "seconds"
+      },
+      "id": "ad39ec49-0000-4000-8000-ad39ec494b0f",
+      "name": "Give the owner time to authorise",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1420,
+        300
+      ],
+      "webhookId": "ad39ec49-0000-4000-8000-ad39ec494b0f",
+      "notes": "OAuth needs the human. Raise the wait for production use."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Connection request').item.json.tenantId + '/integrations'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "e37e622a-0000-4000-8000-e37e622a7aed",
+      "name": "Read the connections",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1660,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Main platform API: the stored connections and their status.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "connection-status",
+              "leftValue": "={{ $json.connections ? ($json.connections.length > 0 ? $json.connections[0].status : 'none') : 'none' }}",
+              "rightValue": "connected",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bb803d46-0000-4000-8000-bb803d46dd4d",
+      "name": "Connected?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1900,
+        300
+      ],
+      "notes": "Only continue when the platform handed the token back."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Connection request').item.json.tenantId + '/integrations/' + ($json.connections && $json.connections[0] ? $json.connections[0].id : '') + '/verify'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "98446fef-0000-4000-8000-98446fef99f9",
+      "name": "Verify with the platform",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2140,
+        160
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Main platform API: the stored token is used for the provider's cheapest read endpoint.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "is-meta",
+                    "leftValue": "={{ $('Connection request').item.json.provider }}",
+                    "rightValue": "meta",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "meta"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "is-google",
+                    "leftValue": "={{ $('Connection request').item.json.provider }}",
+                    "rightValue": "google",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "google"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "is-tiktok",
+                    "leftValue": "={{ $('Connection request').item.json.provider }}",
+                    "rightValue": "tiktok",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "tiktok"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "is-linkedin",
+                    "leftValue": "={{ $('Connection request').item.json.provider }}",
+                    "rightValue": "linkedin",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "linkedin"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "5b9d3b66-0000-4000-8000-5b9d3b66b987",
+      "name": "Which platform",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2360,
+        160
+      ],
+      "notes": "Each third-party platform has its own account endpoint."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://graph.facebook.com/v21.0/me?access_token={{ $vars.META_ACCESS_TOKEN }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "396af4c2-0000-4000-8000-396af4c2348b",
+      "name": "Meta Graph API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2600,
+        40
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Third-party platform API: resolves the token to the Meta account."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://googleads.googleapis.com/v26/customers?access_token={{ $vars.GOOGLE_ACCESS_TOKEN }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "9799f25a-0000-4000-8000-9799f25a1927",
+      "name": "Google Ads API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2600,
+        140
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Third-party platform API: lists the accessible Google Ads customers."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://open.tiktokapis.com/v2/user/info/?fields=open_id,union_id,display_name&access_token={{ $vars.TIKTOK_ACCESS_TOKEN }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "35cd8cc2-0000-4000-8000-35cd8cc2d0fa",
+      "name": "TikTok API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2600,
+        240
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Third-party platform API: resolves the TikTok business account."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.linkedin.com/v2/userinfo?access_token={{ $vars.LINKEDIN_ACCESS_TOKEN }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "fb935380-0000-4000-8000-fb9353808798",
+      "name": "LinkedIn API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2600,
+        340
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Third-party platform API: resolves the LinkedIn identity."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "workflow",
+              "value": "account_connection",
+              "type": "string"
+            },
+            {
+              "name": "tenantId",
+              "value": "={{ $('Connection request').item.json.tenantId }}",
+              "type": "string"
+            },
+            {
+              "name": "provider",
+              "value": "={{ $('Connection request').item.json.provider }}",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "value": "connected",
+              "type": "string"
+            },
+            {
+              "name": "verifiedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "73705a3a-0000-4000-8000-73705a3a4ded",
+      "name": "Connection summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2840,
+        160
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ workflow: 'account_connection', status: 'connected', provider: $('Connection request').item.json.provider, tenantId: $('Connection request').item.json.tenantId }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "7cc3b7a4-0000-4000-8000-7cc3b7a4e533",
+      "name": "Respond connected",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        3060,
+        160
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "workflow",
+              "value": "account_connection",
+              "type": "string"
+            },
+            {
+              "name": "tenantId",
+              "value": "={{ $('Connection request').item.json.tenantId }}",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "value": "authorisation-pending",
+              "type": "string"
+            },
+            {
+              "name": "authorizationUrl",
+              "value": "={{ $('Authorisation link').item.json.authorizationUrl }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0555ec36-0000-4000-8000-0555ec3683a8",
+      "name": "Still waiting",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2140,
+        440
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ workflow: 'account_connection', status: 'authorisation-pending', authorizationUrl: $('Authorisation link').item.json.authorizationUrl }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "67da2837-0000-4000-8000-67da2837b3d5",
+      "name": "Respond waiting",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2360,
+        440
+      ],
+      "notes": ""
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Connection request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Connection request": {
+      "main": [
+        [
+          {
+            "node": "Read the provider catalogue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the provider catalogue": {
+      "main": [
+        [
+          {
+            "node": "Start the connection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start the connection": {
+      "main": [
+        [
+          {
+            "node": "Authorisation link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authorisation link": {
+      "main": [
+        [
+          {
+            "node": "Give the owner time to authorise",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Give the owner time to authorise": {
+      "main": [
+        [
+          {
+            "node": "Read the connections",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the connections": {
+      "main": [
+        [
+          {
+            "node": "Connected?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Connected?": {
+      "main": [
+        [
+          {
+            "node": "Verify with the platform",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Still waiting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify with the platform": {
+      "main": [
+        [
+          {
+            "node": "Which platform",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which platform": {
+      "main": [
+        [
+          {
+            "node": "Meta Graph API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Ads API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "TikTok API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LinkedIn API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta Graph API": {
+      "main": [
+        [
+          {
+            "node": "Connection summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Ads API": {
+      "main": [
+        [
+          {
+            "node": "Connection summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TikTok API": {
+      "main": [
+        [
+          {
+            "node": "Connection summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn API": {
+      "main": [
+        [
+          {
+            "node": "Connection summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Connection summary": {
+      "main": [
+        [
+          {
+            "node": "Respond connected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still waiting": {
+      "main": [
+        [
+          {
+            "node": "Respond waiting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "versionId": "mediatic-pipeline-1",
+  "triggerPaths": [
+    "mediatic/integrations/connect"
+  ]
+}

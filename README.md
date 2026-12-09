@@ -375,6 +375,7 @@ entry in the registry, a row in `.env.example`, and a test.
 | [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) | Deployment contract and migration order |
 | [docs/VERCEL.md](./docs/VERCEL.md) | Deploying the console tier to Vercel (web + runtime config function) |
 | [skills/mediatic-content-creation/SKILL.md](./skills/mediatic-content-creation/SKILL.md) | The content-creation skill: brand research, Remotion video, render QA, publishing |
+| [deploy/README.md](./deploy/README.md) | The import bundle: Vercel project settings, the n8n workflows and the environment variables |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | Boundaries, data flow and design decisions |
 | [docs/SECURITY.md](./docs/SECURITY.md) | Threat model, grants, custody and redaction |
 | [docs/WEBSITE_REPORT.html](./docs/WEBSITE_REPORT.html) | Website and console report with live evidence |

@@ -1,0 +1,845 @@
+{
+  "name": "Mediatic \u00b7 Ads pipeline, end to end",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mediatic/pipeline/ads",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "60fc4fce-0000-4000-8000-60fc4fce2cc4",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        300
+      ],
+      "webhookId": "mediatic-pipeline-ads",
+      "notes": "Triggered by mediatic when a campaign run starts, or called directly."
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 60
+            }
+          ]
+        }
+      },
+      "id": "03f8e423-0000-4000-8000-03f8e423bf33",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        100
+      ],
+      "notes": "Recurring pipeline. The same chain runs for the default tenant."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "tenantId",
+              "value": "={{ $json.tenantId || $vars.MEDIATIC_TENANT_ID || '00000000-0000-4000-8000-000000000000' }}",
+              "type": "string"
+            },
+            {
+              "name": "objective",
+              "value": "={{ $json.objective || $json.brief || 'Grow demand for the connected channels this week' }}",
+              "type": "string"
+            },
+            {
+              "name": "budgetCap",
+              "value": "={{ $json.budgetCap || $vars.MEDIATIC_BUDGET_CAP || 500 }}",
+              "type": "number"
+            },
+            {
+              "name": "channels",
+              "value": "={{ $json.channels || 'meta,google,tiktok' }}",
+              "type": "string"
+            },
+            {
+              "name": "brief",
+              "value": "={{ $json.brief || $json.objective || 'Plan, create and launch this week\\'s campaigns.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "867e8011-0000-4000-8000-867e80113c4c",
+      "name": "Run context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        300
+      ],
+      "notes": "Everything the agents need to run one cycle of the pipeline."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/strategist/runs'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ input: { brief: $('Run context').item.json.brief, objective: $('Run context').item.json.objective, budgetCap: $('Run context').item.json.budgetCap, channels: $('Run context').item.json.channels }, async: true }) }}"
+      },
+      "id": "4cd49d46-0000-4000-8000-4cd49d46d539",
+      "name": "Ask the strategist",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Main platform API: queue the strategist run (plan, channel mix, budget split).",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/researcher/runs'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ input: { brief: $('Run context').item.json.brief, channels: $('Run context').item.json.channels }, async: true }) }}"
+      },
+      "id": "8ddc4dba-0000-4000-8000-8ddc4dbaf616",
+      "name": "Research the market",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        940,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Main platform API: queue the researcher run (market, competitors, audience).",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/copywriter/runs'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ input: { brief: $('Run context').item.json.brief, channels: $('Run context').item.json.channels }, async: true }) }}"
+      },
+      "id": "da3f5fc5-0000-4000-8000-da3f5fc582aa",
+      "name": "Write the copy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Main platform API: queue the copywriter run (posts, captions, ad copy).",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/designer/runs'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ input: { brief: $('Run context').item.json.brief, channels: $('Run context').item.json.channels, assetSource: $vars.MEDIATIC_ASSET_SOURCE || 'content-creation' }, async: true }) }}"
+      },
+      "id": "1952ad2a-0000-4000-8000-1952ad2a57e1",
+      "name": "Create the creative",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1420,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Main platform API: queue the designer run (images, carousels, video cuts).",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      },
+      "id": "1184c4a7-0000-4000-8000-1184c4a7cbfb",
+      "name": "Give the team time to work",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1660,
+        300
+      ],
+      "webhookId": "1184c4a7-0000-4000-8000-1184c4a7cbfb",
+      "notes": "The agent runs are asynchronous. Give them time before asking what needs approval."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/approvals'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "d3244a48-0000-4000-8000-d3244a480014",
+      "name": "Check what needs approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1900,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Main platform API: the approval queue. Nothing is published until the owner decides.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "pending-check",
+              "leftValue": "={{ $json.approvals ? ($json.approvals.length > 0 ? 'needs-review' : 'clear') : 'clear' }}",
+              "rightValue": "clear",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "07cdc731-0000-4000-8000-07cdc7318ffe",
+      "name": "Approved by the owner?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2140,
+        300
+      ],
+      "notes": "Proceed only when nothing is waiting for the owner."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/publisher/runs'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ input: { brief: $('Run context').item.json.brief, channels: $('Run context').item.json.channels }, async: true }) }}"
+      },
+      "id": "12dc3b85-0000-4000-8000-12dc3b85a97e",
+      "name": "Publish the content",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2380,
+        160
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Main platform API: queue the publisher run for the approved content.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/media_buyer/runs'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ input: { brief: $('Run context').item.json.brief, budgetCap: $('Run context').item.json.budgetCap, channels: $('Run context').item.json.channels }, async: true }) }}"
+      },
+      "id": "974c854e-0000-4000-8000-974c854e46da",
+      "name": "Launch the campaigns",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2600,
+        160
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Main platform API: queue the media buyer run inside the approved budget.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/optimizer/runs'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ input: { brief: $('Run context').item.json.brief, channels: $('Run context').item.json.channels }, async: true }) }}"
+      },
+      "id": "85e01570-0000-4000-8000-85e01570e384",
+      "name": "Optimise what is live",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2820,
+        160
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Main platform API: queue the optimizer run (guardrails still apply).",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/analyst/runs'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ input: { brief: $('Run context').item.json.brief, channels: $('Run context').item.json.channels }, async: true }) }}"
+      },
+      "id": "bd04d38e-0000-4000-8000-bd04d38ead5b",
+      "name": "Pull the numbers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3040,
+        160
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Main platform API: queue the analyst run (what worked, what to change).",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "workflow",
+              "value": "ads_pipeline",
+              "type": "string"
+            },
+            {
+              "name": "tenantId",
+              "value": "={{ $('Run context').item.json.tenantId }}",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "value": "pipeline-ran",
+              "type": "string"
+            },
+            {
+              "name": "steps",
+              "value": "strategist,researcher,copywriter,designer,publisher,media_buyer,optimizer,analyst",
+              "type": "string"
+            },
+            {
+              "name": "finishedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c74c0756-0000-4000-8000-c74c07568142",
+      "name": "Run summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3260,
+        160
+      ],
+      "notes": "What ran, for the audit trail and the operator."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ workflow: 'ads_pipeline', status: 'pipeline-ran', tenantId: $('Run context').item.json.tenantId, finishedAt: $now.toISO() }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "a74e8ba5-0000-4000-8000-a74e8ba557f0",
+      "name": "Respond done",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        3480,
+        160
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "workflow",
+              "value": "ads_pipeline",
+              "type": "string"
+            },
+            {
+              "name": "tenantId",
+              "value": "={{ $('Run context').item.json.tenantId }}",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "value": "waiting-for-approval",
+              "type": "string"
+            },
+            {
+              "name": "message",
+              "value": "The owner has decisions waiting in the console. Nothing was published.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b9ed1a26-0000-4000-8000-b9ed1a265de5",
+      "name": "Waiting for approval",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2380,
+        440
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ workflow: 'ads_pipeline', status: 'waiting-for-approval', tenantId: $('Run context').item.json.tenantId }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "c7533de3-0000-4000-8000-c7533de3201d",
+      "name": "Respond waiting",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2600,
+        440
+      ],
+      "notes": ""
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Run context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Run context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run context": {
+      "main": [
+        [
+          {
+            "node": "Ask the strategist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the strategist": {
+      "main": [
+        [
+          {
+            "node": "Research the market",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research the market": {
+      "main": [
+        [
+          {
+            "node": "Write the copy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the copy": {
+      "main": [
+        [
+          {
+            "node": "Create the creative",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create the creative": {
+      "main": [
+        [
+          {
+            "node": "Give the team time to work",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Give the team time to work": {
+      "main": [
+        [
+          {
+            "node": "Check what needs approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check what needs approval": {
+      "main": [
+        [
+          {
+            "node": "Approved by the owner?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved by the owner?": {
+      "main": [
+        [
+          {
+            "node": "Publish the content",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Waiting for approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish the content": {
+      "main": [
+        [
+          {
+            "node": "Launch the campaigns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Launch the campaigns": {
+      "main": [
+        [
+          {
+            "node": "Optimise what is live",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Optimise what is live": {
+      "main": [
+        [
+          {
+            "node": "Pull the numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pull the numbers": {
+      "main": [
+        [
+          {
+            "node": "Run summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run summary": {
+      "main": [
+        [
+          {
+            "node": "Respond done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waiting for approval": {
+      "main": [
+        [
+          {
+            "node": "Respond waiting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "versionId": "mediatic-pipeline-1",
+  "triggerPaths": [
+    "mediatic/pipeline/ads"
+  ]
+}
