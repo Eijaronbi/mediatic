@@ -2,48 +2,6 @@ import { navigate } from "../hooks/useHashPath";
 import { ArrowIcon } from "../components/icons";
 import { Logo } from "../components/ui";
 
-const CONTROLS: Array<{ title: string; body: string }> = [
-  {
-    title: "Nothing is published without you",
-    body: "Every post, campaign and budget change waits in “Waiting for you” until someone approves it.",
-  },
-  {
-    title: "Your budget is a hard limit",
-    body: "You set the cap. The agents work inside it, and they cannot raise it without asking you first.",
-  },
-  {
-    title: "Your logins stay yours",
-    body: "Access details are encrypted on our servers and never shown to the agents or to your browser.",
-  },
-  {
-    title: "Your data stays yours",
-    body: "Every business is separated at the database level. Your campaigns and customers are never mixed with another business.",
-  },
-  {
-    title: "Every action is written down",
-    body: "Who approved what, what was published and when — all in a record you can read and export.",
-  },
-];
-
-const NEVER: Array<{ title: string; body: string }> = [
-  {
-    title: "They never change your billing or plan",
-    body: "No upgrades, no extra spend, no changes to how you pay a platform.",
-  },
-  {
-    title: "They never send money to themselves",
-    body: "Budget caps are enforced on every purchase, not checked afterwards.",
-  },
-  {
-    title: "They never publish without approval",
-    body: "If a rule requires your sign-off, the work stops and waits for you.",
-  },
-  {
-    title: "They never delete your past work",
-    body: "Campaigns, drafts and reports stay available so you can always check what happened.",
-  },
-];
-
 const FAQ: Array<{ question: string; answer: string }> = [
   {
     question: "Do I still need to be in the ad accounts?",
@@ -76,51 +34,6 @@ const FAQ: Array<{ question: string; answer: string }> = [
       "Yes. Every agent has an instruction sheet you can rewrite in the console — budget limits, tone, what to focus on — and the change applies to its next run.",
   },
 ];
-
-export function Governance(): JSX.Element {
-  return (
-    <section className="section section--ruled" id="control">
-      <div className="section__head reveal">
-        <div>
-          <span className="eyebrow">You stay in charge</span>
-          <h2 className="section__title">
-            The agents do the work. You keep the keys, the budget and the final say.
-          </h2>
-        </div>
-        <p className="section__lede">
-          An agent that can spend money needs rules, not promises. Every guardrail here is
-          enforced in the platform, not just written in a prompt — so the limits hold even if an
-          agent tries to stretch them.
-        </p>
-      </div>
-
-      <div className="governance">
-        <div className="checklist reveal">
-          {CONTROLS.map((check) => (
-            <article className="checklist__item" key={check.title}>
-              <h3>{check.title}</h3>
-              <p>{check.body}</p>
-            </article>
-          ))}
-        </div>
-
-        <div className="reveal">
-          <h3 className="section__title" style={{ fontSize: "28px" }}>
-            What your agents will never do
-          </h3>
-          <div className="checklist">
-            {NEVER.map((item) => (
-              <article className="checklist__item" key={item.title}>
-                <h3>{item.title}</h3>
-                <p>{item.body}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 export function Pricing(): JSX.Element {
   return (
@@ -262,7 +175,7 @@ export function Footer(): JSX.Element {
               <a href="#integrations">What you can connect</a>
             </li>
             <li>
-              <a href="#control">You stay in charge</a>
+              <a href="#pricing">Cost</a>
             </li>
             <li>
               <a href="#faq">Questions</a>

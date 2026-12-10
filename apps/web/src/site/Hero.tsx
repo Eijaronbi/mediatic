@@ -109,13 +109,9 @@ export function Hero(): JSX.Element {
             <div className="strip__value">{providers.data?.providers.length ?? "—"}</div>
             <div className="strip__label">Channels you can connect</div>
           </div>
-          <div className="strip__cell">
+          <div className="strip__cell strip__cell--wide">
             <div className="strip__value">{workflows.data?.workflows.length ?? "—"}</div>
             <div className="strip__label">Routines that run on their own</div>
-          </div>
-          <div className="strip__cell">
-            <div className="strip__value">0</div>
-            <div className="strip__label">Percent of your budget taken by us</div>
           </div>
         </div>
       </section>

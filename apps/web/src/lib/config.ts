@@ -38,7 +38,8 @@ export function isAuthConfigured(): boolean {
  */
 export async function loadRuntimeConfig(): Promise<RuntimeConfig> {
   try {
-    const response = await fetch("/config.json", { cache: "no-store" });
+    const base = import.meta.env.BASE_URL ?? "/";
+    const response = await fetch(`${base}config.json`, { cache: "no-store" });
     if (!response.ok) return current;
 
     const payload = (await response.json()) as Partial<RuntimeConfig>;

@@ -80,7 +80,7 @@ function json(response, status, payload) {
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": Buffer.byteLength(body),
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-application-name",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-application-name, x-client-info",
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
   });
   response.end(body);
@@ -96,7 +96,7 @@ function handleAuth(request, response, url) {
   if (request.method === "OPTIONS") {
     response.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-application-name",
+      "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-application-name, x-client-info",
       "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     });
     response.end();

@@ -5,7 +5,7 @@ const LINKS: Array<{ id: string; label: string }> = [
   { id: "how-it-works", label: "How it works" },
   { id: "your-agents", label: "Your agents" },
   { id: "integrations", label: "Channels" },
-  { id: "control", label: "Control" },
+  { id: "pricing", label: "Cost" },
   { id: "faq", label: "Questions" },
 ];
 
