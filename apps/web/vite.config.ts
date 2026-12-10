@@ -11,6 +11,9 @@ const apiProxy = {
 
 export default defineConfig({
   plugins: [react()],
+  // GitHub Pages serves the project under /<repository>/, so the base path is
+  // configurable. Every other host keeps the root.
+  base: process.env.BASE_PATH ?? "/",
   envPrefix: ["VITE_"],
   server: {
     port: 5173,

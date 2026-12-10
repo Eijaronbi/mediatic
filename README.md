@@ -227,6 +227,25 @@ bash scripts/import-n8n-workflows.sh
 > the third-party account connection and verification. Point n8n at them with
 > `MEDIATIC_API_URL` and `MEDIATIC_TOKEN`, and the tenant id in the payload.
 
+### The plug-and-play workflows (sold on their own)
+
+Two more workflows live in `infrastructure/n8n/plug-and-play/` and in `deploy/n8n/`. They run
+entirely on the customer's own n8n with the customer's own credentials — no mediatic account, no
+callback to our API. That is what makes them plug-and-play.
+
+| Workflow | Entry | What it does |
+| --- | --- | --- |
+| `plug_and_play_growth` | Form Trigger + daily schedule | Writes the post (OpenAI node), asks for approval (Slack or email + a resume link), then publishes through n8n's **native Facebook, LinkedIn, Twitter/X and Reddit nodes** and creates Meta Ads and Google Ads campaigns through OAuth2 HTTP calls in `PAUSED` with the budget cap from the brief |
+| `plug_and_play_accounts` | Form Trigger | Checks which account the customer can actually post or spend against, using the provider's own API and their OAuth2 credential, and reports the list to a sheet, an email or Slack |
+
+```bash
+# import into any n8n instance
+n8n import:workflow --separate --input=deploy/n8n/plug_and_play_growth.json
+```
+
+The credentials are added in n8n by the customer, never in the file. The full setup, variable list
+and credential table are in [`deploy/README.md`](./deploy/README.md).
+
 ---
 
 ## Agent instructions and skills

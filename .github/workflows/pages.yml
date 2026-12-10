@@ -1,0 +1,76 @@
+name: Deploy the site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the site
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_API_BASE_URL: ${{ vars.PUBLIC_API_BASE_URL }}
+          VITE_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+          VITE_THEME: ${{ vars.PUBLIC_THEME }}
+        run: pnpm --filter @mediatic/web build
+
+      - name: Publish the runtime configuration
+        env:
+          API_BASE_URL: ${{ vars.PUBLIC_API_BASE_URL }}
+          SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+          THEME: ${{ vars.PUBLIC_THEME }}
+          DEMO_EMAIL: ${{ vars.PUBLIC_DEMO_ACCOUNT_EMAIL }}
+          DEMO_PASSWORD: ${{ vars.PUBLIC_DEMO_ACCOUNT_PASSWORD }}
+        run: |
+          cat > apps/web/dist/config.json <<EOF
+          {
+            "apiBaseUrl": "${API_BASE_URL}",
+            "supabaseUrl": "${SUPABASE_URL}",
+            "supabaseAnonKey": "${SUPABASE_ANON_KEY}",
+            "theme": "${THEME:-system}",
+            "demoAccount": $([ -n "${DEMO_EMAIL}" ] && echo "{\"email\": \"${DEMO_EMAIL}\", \"password\": \"${DEMO_PASSWORD}\"}" || echo null)
+          }
+          EOF
+          cp apps/web/dist/index.html apps/web/dist/404.html
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

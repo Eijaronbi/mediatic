@@ -1,0 +1,727 @@
+{
+  "name": "Mediatic · Plug-and-play account connection",
+  "x-mediatic-authored": true,
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Connect an account",
+        "formDescription": "Pick the account you want to check. The workflow uses your own n8n credentials and never stores a password.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Which account",
+              "fieldName": "provider",
+              "type": "options",
+              "required": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "name": "Meta ads"
+                  },
+                  {
+                    "name": "Google ads"
+                  },
+                  {
+                    "name": "TikTok ads"
+                  },
+                  {
+                    "name": "LinkedIn"
+                  },
+                  {
+                    "name": "X (Twitter)"
+                  },
+                  {
+                    "name": "Facebook page"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "webhook",
+              "responseBody": "={{ JSON.stringify({ status: 'checked', provider: $json.provider }) }}",
+              "options": {
+                "responseCode": 200
+              }
+            }
+          }
+        }
+      },
+      "id": "b39083c9-0000-4000-8000-b39083c9f37e",
+      "name": "Which account",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        300
+      ],
+      "notes": "This form starts the check. Nothing is sent to any third party beyond the provider you pick.",
+      "webhookId": "b39083c9-0000-4000-8000-b39083c9f37e"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "provider",
+              "value": "={{ $json.provider }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "de605b4b-0000-4000-8000-de605b4b4890",
+      "name": "Provider",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        300
+      ],
+      "notes": "The provider that was picked."
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "meta",
+                    "leftValue": "={{ $json.provider }}",
+                    "rightValue": "Meta ads",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "outputKey": "meta"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "google",
+                    "leftValue": "={{ $json.provider }}",
+                    "rightValue": "Google ads",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "outputKey": "google"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "tiktok",
+                    "leftValue": "={{ $json.provider }}",
+                    "rightValue": "TikTok ads",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "outputKey": "tiktok"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "linkedin",
+                    "leftValue": "={{ $json.provider }}",
+                    "rightValue": "LinkedIn",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "outputKey": "linkedin"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "twitter",
+                    "leftValue": "={{ $json.provider }}",
+                    "rightValue": "X (Twitter)",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "outputKey": "twitter"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "facebook",
+                    "leftValue": "={{ $json.provider }}",
+                    "rightValue": "Facebook page",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "outputKey": "facebook"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "70712b48-0000-4000-8000-70712b4814aa",
+      "name": "Go to the provider",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        720,
+        300
+      ],
+      "notes": "Each provider has its own check."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://graph.facebook.com/v21.0/me/adaccounts?fields=id,name,currency,account_status,timezone_name",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oauth2",
+        "credentials": {
+          "oauth2": {
+            "id": "meta-oauth2",
+            "name": "Meta ads OAuth2"
+          }
+        }
+      },
+      "id": "8a4f2e5c-0000-4000-8000-8a4f2e5c00b2",
+      "name": "Meta ad accounts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        80
+      ],
+      "notes": "Meta has no native n8n node: this uses an OAuth2 credential the buyer creates in n8n.",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://googleads.googleapis.com/v26/customers:searchStream",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oauth2",
+        "credentials": {
+          "oauth2": {
+            "id": "google-oauth2",
+            "name": "Google Ads OAuth2"
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ customer_id: $vars.GOOGLE_ADS_CUSTOMER_ID, queries: [{ query: 'SELECT customer.id, customer.descriptive_name, customer.currency_code, customer.status FROM customer' }] }) }}"
+      },
+      "id": "6eac0950-0000-4000-8000-6eac095010f6",
+      "name": "Google Ads customers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        180
+      ],
+      "notes": "Uses the Google Ads OAuth2 credential and the customer id in your n8n variables.",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://open.tiktokapis.com/v2/advertiser/info/?advertiser_ids={{ $vars.TIKTOK_ADVERTISER_ID }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oauth2",
+        "credentials": {
+          "oauth2": {
+            "id": "tiktok-oauth2",
+            "name": "TikTok OAuth2"
+          }
+        }
+      },
+      "id": "978451ef-0000-4000-8000-978451ef9839",
+      "name": "TikTok ad accounts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        280
+      ],
+      "notes": "Uses the TikTok OAuth2 credential the buyer creates in n8n.",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.linkedin.com/v2/organizationAcls?q=roleAssignee&roleAssignee=urn:li:organization:{{ $vars.LINKEDIN_ORG_ID }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oauth2",
+        "credentials": {
+          "oauth2": {
+            "id": "linkedin-oauth2",
+            "name": "LinkedIn OAuth2"
+          }
+        }
+      },
+      "id": "ebb96c41-0000-4000-8000-ebb96c412b6a",
+      "name": "LinkedIn organisation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        380
+      ],
+      "notes": "Native OAuth, but LinkedIn has no native n8n node: this uses an OAuth2 credential.",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.twitter.com/2/users/me?user.fields=id,name,username",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oauth2",
+        "credentials": {
+          "oauth2": {
+            "id": "twitter-oauth2",
+            "name": "X OAuth2"
+          }
+        }
+      },
+      "id": "d47dc49e-0000-4000-8000-d47dc49eb41b",
+      "name": "X account",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        480
+      ],
+      "notes": "Native OAuth, but X has no native n8n node: this uses an OAuth2 credential.",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oauth2",
+        "credentials": {
+          "oauth2": {
+            "id": "meta-oauth2",
+            "name": "Meta ads OAuth2"
+          }
+        }
+      },
+      "id": "547272b5-0000-4000-8000-547272b537f2",
+      "name": "Facebook pages",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        580
+      ],
+      "notes": "Uses the Meta OAuth2 credential the buyer creates in n8n.",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "// One row per account or page that was found.\nconst body = $input.first().json.body ?? $input.first().json;\nconst provider = $('Which account').item.json.provider;\nconst items = Array.isArray(body?.data) ? body.data\n  : Array.isArray(body?.accounts) ? body.accounts\n  : Array.isArray(body?.customers) ? body.customers\n  : Array.isArray(body?.pages) ? body.pages\n  : Array.isArray(body?.advertisers) ? body.advertisers\n  : body?.data ? [body.data] : [];\nif (!items.length) {\n  return [{ json: { provider, account: 'none found', detail: JSON.stringify(body).slice(0, 300) } }];\n}\nreturn items.map((item) => ({\n  json: {\n    provider,\n    account: item.name ?? item.account_name ?? item.advertiser_name ?? item.title ?? item.id ?? 'unknown',\n    id: item.id ?? item.account_id ?? item.customer_id ?? item.advertiser_id ?? '',\n    currency: item.currency ?? '',\n    status: item.status ?? item.account_status ?? '',\n  },\n}));\n"
+      },
+      "id": "88b2fa22-0000-4000-8000-88b2fa22e34c",
+      "name": "Accounts found",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        300
+      ],
+      "notes": "Turns whatever the provider returned into one row per account."
+    },
+    {
+      "parameters": {
+        "documentId": "={{ $vars.GOOGLE_SHEET_ID }}",
+        "sheetName": "={{ $vars.GOOGLE_SHEET_NAME || 'Accounts' }}",
+        "columns": {
+          "value": "={{ $json }}",
+          "valueType": "json"
+        },
+        "options": {}
+      },
+      "id": "312a2f9e-0000-4000-8000-312a2f9ef235",
+      "name": "Save to a sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2.1,
+      "position": [
+        1420,
+        300
+      ],
+      "notes": "Optional: keep the list of connected accounts in a sheet.",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $vars.FROM_EMAIL || 'workflow@example.com' }}",
+        "toEmail": "={{ $vars.APPROVAL_EMAIL || 'owner@example.com' }}",
+        "subject": "={{ 'Connected accounts (' + $json.provider + ')' }}",
+        "emailFormat": "text",
+        "text": "={{ $json.provider + ': ' + $json.account + ' (' + $json.id + ')' }}",
+        "options": {}
+      },
+      "id": "684f8776-0000-4000-8000-684f87766f35",
+      "name": "Email the list",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1420,
+        440
+      ],
+      "notes": "Optional: send the list to the owner.",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $vars.SLACK_CHANNEL_ID || 'general' }}",
+          "mode": "id"
+        },
+        "text": "={{ $json.provider + ': ' + $json.account }}",
+        "otherOptions": {}
+      },
+      "id": "b1fa404a-0000-4000-8000-b1fa404afb37",
+      "name": "Post the list",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1420,
+        580
+      ],
+      "notes": "Optional: post the list in Slack.",
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Which account": {
+      "main": [
+        [
+          {
+            "node": "Provider",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Provider": {
+      "main": [
+        [
+          {
+            "node": "Go to the provider",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Go to the provider": {
+      "main": [
+        [
+          {
+            "node": "Meta ad accounts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Ads customers",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "TikTok ad accounts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LinkedIn organisation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "X account",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Facebook pages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Accounts found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta ad accounts": {
+      "main": [
+        [
+          {
+            "node": "Accounts found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Ads customers": {
+      "main": [
+        [
+          {
+            "node": "Accounts found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TikTok ad accounts": {
+      "main": [
+        [
+          {
+            "node": "Accounts found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn organisation": {
+      "main": [
+        [
+          {
+            "node": "Accounts found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "X account": {
+      "main": [
+        [
+          {
+            "node": "Accounts found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook pages": {
+      "main": [
+        [
+          {
+            "node": "Accounts found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accounts found": {
+      "main": [
+        [
+          {
+            "node": "Save to a sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email the list",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Post the list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to a sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Email the list": {
+      "main": [
+        []
+      ]
+    },
+    "Post the list": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "plug-and-play-accounts-1"
+}

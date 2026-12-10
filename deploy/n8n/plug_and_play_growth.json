@@ -1,0 +1,786 @@
+{
+  "name": "Mediatic · Plug-and-play growth (content + ads)",
+  "x-mediatic-authored": true,
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "New post brief",
+        "formDescription": "Describe what you want published. The workflow writes it, asks for approval, then posts and launches the campaign.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Product or service",
+              "fieldName": "product",
+              "type": "text",
+              "required": true
+            },
+            {
+              "fieldLabel": "Who it is for",
+              "fieldName": "audience",
+              "type": "text",
+              "required": true
+            },
+            {
+              "fieldLabel": "The offer",
+              "fieldName": "offer",
+              "type": "text",
+              "required": false
+            },
+            {
+              "fieldLabel": "Channels",
+              "fieldName": "channels",
+              "type": "multiOptions",
+              "required": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "name": "Facebook"
+                  },
+                  {
+                    "name": "LinkedIn"
+                  },
+                  {
+                    "name": "X (Twitter)"
+                  },
+                  {
+                    "name": "Reddit"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Link to share",
+              "fieldName": "link",
+              "type": "text",
+              "required": false
+            },
+            {
+              "fieldLabel": "Image URL",
+              "fieldName": "imageUrl",
+              "type": "text",
+              "required": false
+            },
+            {
+              "fieldLabel": "Daily ad budget",
+              "fieldName": "dailyBudget",
+              "type": "number",
+              "required": false
+            },
+            {
+              "fieldLabel": "Tone",
+              "fieldName": "tone",
+              "type": "text",
+              "required": false
+            }
+          ]
+        },
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "webhook",
+              "responseBody": "={{ JSON.stringify({ status: 'received', message: 'We are writing the post now. You will get an approval request shortly.' }) }}",
+              "options": {
+                "responseCode": 200
+              }
+            }
+          }
+        }
+      },
+      "id": "82d63f65-0000-4000-8000-82d63f658678",
+      "name": "New brief",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        320
+      ],
+      "notes": "This form is the entry point for anyone using the workflow.",
+      "webhookId": "82d63f65-0000-4000-8000-82d63f658678"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "b31cf2d9-0000-4000-8000-b31cf2d90941",
+      "name": "Every day at 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        120
+      ],
+      "notes": "Keeps the content flowing without anyone filling in the form."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "product",
+              "value": "={{ $json.product || $vars.DEFAULT_PRODUCT || 'our product' }}",
+              "type": "string"
+            },
+            {
+              "name": "audience",
+              "value": "={{ $json.audience || $vars.DEFAULT_AUDIENCE || 'our customers' }}",
+              "type": "string"
+            },
+            {
+              "name": "offer",
+              "value": "={{ $json.offer || $vars.DEFAULT_OFFER || '' }}",
+              "type": "string"
+            },
+            {
+              "name": "channels",
+              "value": "={{ $json.channels?.length ? $json.channels.join(',') : ($vars.DEFAULT_CHANNELS || 'facebook') }}",
+              "type": "string"
+            },
+            {
+              "name": "link",
+              "value": "={{ $json.link || $vars.DEFAULT_LINK || '' }}",
+              "type": "string"
+            },
+            {
+              "name": "imageUrl",
+              "value": "={{ $json.imageUrl || $vars.DEFAULT_IMAGE_URL || '' }}",
+              "type": "string"
+            },
+            {
+              "name": "dailyBudget",
+              "value": "={{ $json.dailyBudget || $vars.DEFAULT_DAILY_BUDGET || 20 }}",
+              "type": "number"
+            },
+            {
+              "name": "tone",
+              "value": "={{ $json.tone || 'plain, confident and concrete' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8f9738e1-0000-4000-8000-8f9738e1738d",
+      "name": "Brief",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        320
+      ],
+      "notes": "Everything the rest of the workflow needs, with sensible defaults."
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "operation": "message",
+        "model": "gpt-4o-mini",
+        "messages": {
+          "values": [
+            {
+              "messageType": "system",
+              "message": "You are the copywriter for a real business. Write one post per channel: facebook, linkedin, twitter, reddit. Open with the customer's problem, never with the business. No hype, no filler, no invented statistics. Return strict JSON with one key per channel and only the caption text."
+            },
+            {
+              "messageType": "user",
+              "message": "={{ 'Product: ' + $json.product + '\\nAudience: ' + $json.audience + '\\nOffer: ' + ($json.offer || 'none') + '\\nLink: ' + ($json.link || 'none') + '\\nTone: ' + $json.tone + '\\n\\nWrite the four captions now.' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d6eef6d8-0000-4000-8000-d6eef6d842b3",
+      "name": "Write the post",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1.2,
+      "position": [
+        700,
+        320
+      ],
+      "notes": "Uses the OpenAI credential the buyer connects. Swap the model in the node if needed."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn the model answer into one caption per channel.\nconst raw = $input.first().json;\nconst answer = raw.message?.content ?? raw.content ?? raw.text ?? '';\nlet parsed;\ntry {\n  parsed = JSON.parse(answer);\n} catch (error) {\n  parsed = { facebook: answer, linkedin: answer, twitter: answer, reddit: answer };\n}\nconst brief = $('Brief').item.json;\nconst captions = ['facebook', 'linkedin', 'twitter', 'reddit'].map((channel) => ({\n  channel,\n  caption: parsed[channel] ?? answer,\n  link: brief.link ?? '',\n  imageUrl: brief.imageUrl ?? '',\n  audience: brief.audience ?? '',\n}));\nreturn captions.map((item) => ({ json: item }));\n"
+      },
+      "id": "2f5463b5-0000-4000-8000-2f5463b5f297",
+      "name": "One caption per channel",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        940,
+        320
+      ],
+      "notes": "Splits the model answer so each channel gets its own caption."
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $vars.SLACK_CHANNEL_ID || 'general' }}",
+          "mode": "id"
+        },
+        "text": "={{ 'Approve this post?\\n\\n' + $json.caption + '\\n\\nReply with approve, or open the resume link in the workflow to continue.' }}",
+        "otherOptions": {}
+      },
+      "id": "996b0648-0000-4000-8000-996b0648d724",
+      "name": "Ask for approval (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1180,
+        240
+      ],
+      "notes": "Optional: connect Slack to approve from chat.",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $vars.FROM_EMAIL || 'workflow@example.com' }}",
+        "toEmail": "={{ $vars.APPROVAL_EMAIL || 'approvals@example.com' }}",
+        "subject": "={{ 'Approve this post: ' + $json.caption }}",
+        "emailFormat": "text",
+        "text": "={{ $json.caption + '\\n\\nLink: ' + ($json.link || 'none') }}",
+        "options": {}
+      },
+      "id": "2ff656c4-0000-4000-8000-2ff656c4ae6b",
+      "name": "Ask for approval (email)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1180,
+        400
+      ],
+      "notes": "Optional: connect an email account to approve by mail.",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "options": {}
+      },
+      "id": "ea1b254f-0000-4000-8000-ea1b254fa77e",
+      "name": "Wait for the approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1420,
+        320
+      ],
+      "notes": "The resume URL is what the approver follows. The workflow continues when they do.",
+      "webhookId": "ea1b254f-0000-4000-8000-ea1b254fa77e"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "check",
+              "leftValue": "={{ $json.approved === true || $json.decision === 'approve' ? 'yes' : 'no' }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "38d72d3c-0000-4000-8000-38d72d3cc518",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1660,
+        320
+      ],
+      "notes": "Nothing is published unless this is yes."
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "text": "={{ $json.caption }}"
+      },
+      "id": "4f10dcdc-0000-4000-8000-4f10dcdc12dc",
+      "name": "Post to Facebook",
+      "type": "n8n-nodes-base.facebook",
+      "typeVersion": 4.1,
+      "position": [
+        1900,
+        140
+      ],
+      "notes": "Native n8n node. Connect the Facebook account, then pick the page in the node.",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "text": "={{ $json.caption }}"
+      },
+      "id": "1aa9c898-0000-4000-8000-1aa9c8982eb7",
+      "name": "Post to LinkedIn",
+      "type": "n8n-nodes-base.linkedin",
+      "typeVersion": 3.1,
+      "position": [
+        1900,
+        260
+      ],
+      "notes": "Native n8n node. Connect LinkedIn, then pick the organisation or personal profile.",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "tweet",
+        "operation": "create",
+        "text": "={{ $json.caption }}"
+      },
+      "id": "b8a524cf-0000-4000-8000-b8a524cfdfdf",
+      "name": "Post to X",
+      "type": "n8n-nodes-base.twitter",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        380
+      ],
+      "notes": "Native n8n node. Connect the X account.",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "subreddit": "={{ $vars.REDDIT_SUBREDDIT || 'test' }}",
+        "title": "={{ $json.caption.slice(0, 300) }}",
+        "text": "={{ $json.caption }}"
+      },
+      "id": "4985afe0-0000-4000-8000-4985afe094df",
+      "name": "Post to Reddit",
+      "type": "n8n-nodes-base.reddit",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        500
+      ],
+      "notes": "Native n8n node. Connect Reddit and set the subreddit. Reddit's own rules still apply.",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/act_{{ $vars.META_AD_ACCOUNT_ID }}/campaigns",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oauth2",
+        "credentials": {
+          "oauth2": {
+            "id": "meta-oauth2",
+            "name": "Meta ads OAuth2"
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ name: 'Growth ' + $now.toISO().slice(0,10), objective: 'OUTCOME_TRAFFIC', status: 'PAUSED', daily_budget: Math.round(($json.dailyBudget || 20) * 100), special_ad_categories: [] }) }}"
+      },
+      "id": "ae4089a1-0000-4000-8000-ae4089a14f30",
+      "name": "Create the Meta ad campaign",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1900,
+        620
+      ],
+      "notes": "Meta has no native n8n node: this uses an OAuth2 credential the buyer creates. Budget cap is enforced by the value below.",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://googleads.googleapis.com/v26/customers/{{ $vars.GOOGLE_ADS_CUSTOMER_ID }}/googleAds:searchStream",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oauth2",
+        "credentials": {
+          "oauth2": {
+            "id": "google-oauth2",
+            "name": "Google Ads OAuth2"
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ customer_id: $vars.GOOGLE_ADS_CUSTOMER_ID, queries: [{ query: 'CREATE campaign:1' }], mutate: { campaign_operations: [{ create: { name: 'Growth ' + $now.toISO().slice(0,10), status: 'PAUSED', daily_budget_micros: Math.round(($json.dailyBudget || 20) * 1000000) } }] } }) }}"
+      },
+      "id": "fcaec985-0000-4000-8000-fcaec985dbcb",
+      "name": "Create the Google Ads campaign",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1900,
+        740
+      ],
+      "notes": "Google Ads has no native n8n node either. This uses an OAuth2 credential and the customer id from your n8n variables.",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "workflow",
+              "value": "plug_and_play_growth",
+              "type": "string"
+            },
+            {
+              "name": "channel",
+              "value": "={{ $json.channel }}",
+              "type": "string"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $json.caption }}",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "value": "published",
+              "type": "string"
+            },
+            {
+              "name": "finishedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "14b97bbc-0000-4000-8000-14b97bbcb3ff",
+      "name": "Summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2140,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": "={{ $vars.GOOGLE_SHEET_ID }}",
+        "sheetName": "={{ $vars.GOOGLE_SHEET_NAME || 'Log' }}",
+        "columns": {
+          "value": "={{ $json }}",
+          "valueType": "json"
+        },
+        "options": {}
+      },
+      "id": "84570a11-0000-4000-8000-84570a1154bd",
+      "name": "Log it",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2.1,
+      "position": [
+        2360,
+        320
+      ],
+      "notes": "Optional: keep a sheet log of everything published.",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $vars.SLACK_CHANNEL_ID || 'general' }}",
+          "mode": "id"
+        },
+        "text": "={{ 'Published to ' + $json.channel + ': ' + $json.caption.slice(0,160) }}",
+        "otherOptions": {}
+      },
+      "id": "526bd57a-0000-4000-8000-526bd57a9ded",
+      "name": "Report",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2580,
+        320
+      ],
+      "notes": "Optional: a summary in Slack.",
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "New brief": {
+      "main": [
+        [
+          {
+            "node": "Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every day at 09:00": {
+      "main": [
+        [
+          {
+            "node": "Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brief": {
+      "main": [
+        [
+          {
+            "node": "Write the post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the post": {
+      "main": [
+        [
+          {
+            "node": "One caption per channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One caption per channel": {
+      "main": [
+        [
+          {
+            "node": "Ask for approval (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask for approval (email)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait for the approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for approval (Slack)": {
+      "main": [
+        []
+      ]
+    },
+    "Ask for approval (email)": {
+      "main": [
+        []
+      ]
+    },
+    "Wait for the approval": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Post to Facebook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Post to LinkedIn",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Post to X",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Post to Reddit",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create the Meta ad campaign",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create the Google Ads campaign",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Facebook": {
+      "main": [
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to X": {
+      "main": [
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Reddit": {
+      "main": [
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create the Meta ad campaign": {
+      "main": [
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create the Google Ads campaign": {
+      "main": [
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary": {
+      "main": [
+        [
+          {
+            "node": "Log it",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log it": {
+      "main": [
+        []
+      ]
+    },
+    "Report": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "plug-and-play-1"
+}
