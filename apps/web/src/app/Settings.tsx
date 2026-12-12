@@ -3,17 +3,47 @@ import { getConfig, isAuthConfigured } from "../lib/config";
 import { getSupabase } from "../lib/supabase";
 import { useTheme } from "../hooks/useTheme";
 import { Card, Field } from "../components/ui";
+import { roleName } from "../lib/labels";
+import { isClerkConfigured } from "../lib/clerk";
+import { useClerk } from "@clerk/react";
 import { navigate } from "../hooks/useHashPath";
 
 export function Settings(): JSX.Element {
-  const { user, tenant, tenants, token } = useConsole();
-  const [theme, setTheme] = useTheme();
+  return isClerkConfigured() ? <ClerkSettings /> : <PlainSettings />;
+}
 
+/**
+ * The settings screen for a deployment that signs people in with Clerk.
+ *
+ * Clerk owns the session, so signing out here asks Clerk to end it.
+ */
+function ClerkSettings(): JSX.Element {
+  const clerk = useClerk();
+
+  const signOut = async (): Promise<void> => {
+    await clerk.signOut({ redirectUrl: `${window.location.origin}${window.location.pathname}#/` });
+  };
+
+  return <SettingsLayout onSignOut={() => void signOut()} />;
+}
+
+/**
+ * The settings screen for a deployment that signs people in with an email and
+ * a password.
+ */
+function PlainSettings(): JSX.Element {
   const signOut = async (): Promise<void> => {
     const client = getSupabase();
     if (client) await client.auth.signOut();
     navigate("/console/signin");
   };
+
+  return <SettingsLayout onSignOut={() => void signOut()} />;
+}
+
+function SettingsLayout({ onSignOut }: { onSignOut: () => void }): JSX.Element {
+  const { user, tenant, tenants } = useConsole();
+  const [theme, setTheme] = useTheme();
 
   return (
     <div className="split">
@@ -22,20 +52,19 @@ export function Settings(): JSX.Element {
           <dl className="kv">
             <dt>Email</dt>
             <dd>{user.email || "—"}</dd>
-            <dt>User id</dt>
-            <dd className="mono">{user.id || "—"}</dd>
-            <dt>Role</dt>
-            <dd>{tenant?.role ?? "—"}</dd>
-            <dt>Tenants</dt>
+            <dt>Your access</dt>
+            <dd>{roleName(tenant?.role) || "—"}</dd>
+            <dt>Businesses</dt>
             <dd>{tenants.length}</dd>
-            <dt>Session token</dt>
-            <dd className="mono">{token.length > 0 ? `${token.slice(0, 12)}…` : "missing"}</dd>
           </dl>
         </Card>
 
         <Card title="Appearance" subtitle="Light or dark, following your device by default">
           <Field label="Theme">
-            <select value={theme} onChange={(event) => setTheme(event.target.value as "system" | "light" | "dark")}>
+            <select
+              value={theme}
+              onChange={(event) => setTheme(event.target.value as "system" | "light" | "dark")}
+            >
               <option value="system">Match system</option>
               <option value="light">Light</option>
               <option value="dark">Dark</option>
@@ -45,17 +74,15 @@ export function Settings(): JSX.Element {
       </div>
 
       <div className="stack">
-        <Card title="Connection" subtitle="Where your console is talking to">
+        <Card title="Where your data lives" subtitle="The services this console talks to">
           <dl className="kv">
-            <dt>API base URL</dt>
+            <dt>Mediatic service</dt>
             <dd className="mono">{getConfig().apiBaseUrl}</dd>
-            <dt>Identity provider</dt>
-            <dd className="mono">{getConfig().supabaseUrl || "not configured"}</dd>
-            <dt>Auth configured</dt>
-            <dd>{isAuthConfigured() ? "yes" : "no"}</dd>
+            <dt>Where you sign in</dt>
+            <dd>{isClerkConfigured() ? "Clerk" : isAuthConfigured() ? "Supabase" : "Not set up yet"}</dd>
           </dl>
           <div className="row" style={{ marginTop: "18px" }}>
-            <button type="button" className="btn" onClick={() => void signOut()}>
+            <button type="button" className="btn" onClick={onSignOut}>
               Sign out
             </button>
             <button type="button" className="btn btn--ghost" onClick={() => navigate("/")}>

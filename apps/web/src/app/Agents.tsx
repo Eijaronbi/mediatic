@@ -5,6 +5,7 @@ import { useApi } from "../hooks/useApi";
 import { useConsole } from "./context";
 import type { AgentCatalog, AgentPromptResponse, AgentToolsResponse } from "../lib/types";
 import { Badge, Card, ErrorNotice, Field, LoadingState } from "../components/ui";
+import { actionName } from "../lib/labels";
 
 const PROMPTS: Record<string, string> = {
   strategist:
@@ -94,7 +95,7 @@ export function Agents(): JSX.Element {
       );
       setPrompt(response.systemPrompt);
       setPromptState("saved");
-      setPromptMessage("Saved. Your agent will use this from the next run.");
+      setPromptMessage("Saved. They will use this from the next time they work.");
     } catch (cause) {
       setPromptState("error");
       setPromptMessage(cause instanceof Error ? cause.message : "Could not save the instructions");
@@ -130,11 +131,11 @@ export function Agents(): JSX.Element {
     setRunResult(null);
 
     try {
-      const response = await apiRequest<{ runId: string; status: string; agent: string }>(
+      await apiRequest<{ runId: string; status: string; agent: string }>(
         `/v1/tenants/${tenantId}/agents/${selected}/runs`,
         { method: "POST", token, body: { input: { brief: brief.trim() }, async: true } },
       );
-      setRunResult(`${response.agent} picked it up. You will see anything that needs you under Waiting for you.`);
+      setRunResult("Your team picked it up. Anything that needs you lands under Waiting for you.");
       setBrief("");
     } catch (cause) {
       setRunError(cause instanceof Error ? cause.message : "Could not start the run");
@@ -151,7 +152,7 @@ export function Agents(): JSX.Element {
 
   return (
     <div className="split">
-      <Card title="Your team" subtitle="The people who run your marketing while you stay in charge" flush>
+      <Card title="Your team" subtitle="Eight specialists who run your marketing while you stay in charge" flush>
         {catalog.loading ? <LoadingState /> : null}
         {catalog.error ? <ErrorNotice message={catalog.error} /> : null}
         {catalog.data ? (
@@ -191,12 +192,12 @@ export function Agents(): JSX.Element {
           title={
             selectedAgent
               ? `How ${selectedAgent.name} should work`
-              : "How your agent should work"
+              : "How your team should work"
           }
-          subtitle="Your instruction sheet. Change it to match your business — products, tone, offers, and anything it must never do."
+          subtitle="Their instruction sheet. Change it to match your business: products, tone, offers, and anything they must never do."
         >
           {!selected ? (
-            <p className="muted">Choose someone from your team on the left to set how they work.</p>
+            <p className="muted">Choose someone on the left to set how they work, then give them a job on the right.</p>
           ) : null}
 
           {selected ? (
@@ -204,7 +205,7 @@ export function Agents(): JSX.Element {
               {agentPrompt.loading ? <LoadingState label="Loading the instructions" /> : null}
               {agentPrompt.error ? <ErrorNotice message={agentPrompt.error} /> : null}
 
-              <Field label="Instructions">
+              <Field label="Their instructions">
                 <textarea
                   value={prompt}
                   onChange={(event) => {
@@ -214,7 +215,7 @@ export function Agents(): JSX.Element {
                   rows={12}
                   placeholder={
                     PROMPTS[selected] ??
-                    "Tell this agent what to do, in your own words. For example: we sell handmade leather bags, our customers are in Lagos and London, never mention discounts before the third post."
+                    "Tell them what to do, in your own words. For example: we sell handmade leather bags, our customers are in Lagos and London, never mention discounts before the third post."
                   }
                 />
               </Field>
@@ -231,7 +232,7 @@ export function Agents(): JSX.Element {
                   {promptState === "saving" ? "Saving…" : "Save instructions"}
                 </button>
                 <button type="button" className="btn btn--ghost" onClick={() => void resetPrompt()}>
-                  Use the default
+                  Use the standard instructions
                 </button>
               </div>
             </form>
@@ -240,7 +241,7 @@ export function Agents(): JSX.Element {
 
         {selected ? (
           <>
-          <Card title="What this agent can do" subtitle="The tools it is allowed to use">
+          <Card title="What this person can do" subtitle="The actions they are allowed to take on your accounts">
             {tools.loading ? <LoadingState /> : null}
             {tools.error ? <ErrorNotice message={tools.error} /> : null}
             {tools.data ? (
@@ -248,17 +249,17 @@ export function Agents(): JSX.Element {
                 {tools.data.tools.length > 0 ? (
                   tools.data.tools.map((tool) => (
                     <Badge key={tool} tone="neutral">
-                      {tool.replace(/_/g, " ")}
+                      {actionName(tool)}
                     </Badge>
                   ))
                 ) : (
-                  <p className="muted">This agent only writes and reports. It does not touch your accounts.</p>
+                  <p className="muted">This person only writes and reports. They never touch your accounts.</p>
                 )}
               </div>
             ) : null}
           </Card>
 
-          <Card title="How it works" subtitle="The procedures it follows">
+          <Card title="How it works" subtitle="The routines they follow">
             {catalog.data ? (
               <div className="row">
                 {(catalog.data.agents.find((agent) => agent.key === selected)?.skills ?? []).map((skill) => (
@@ -269,7 +270,7 @@ export function Agents(): JSX.Element {
               </div>
             ) : null}
             <p className="muted" style={{ marginTop: "10px" }}>
-              Each procedure is a packaged way of working, so this agent does the job the way your
+              Each routine is a ready way of working, so this person does the job the way your
               business expects it to.
             </p>
           </Card>
@@ -277,8 +278,8 @@ export function Agents(): JSX.Element {
         ) : null}
 
         <Card
-          title="Ask for something"
-          subtitle="Say what you want in plain words. The agent does the work and asks you before anything goes live or spends money."
+          title="Give them a job"
+          subtitle="Say what you want in plain words. They do the work and ask you before anything goes live or spends money."
         >
           <form className="stack" onSubmit={(event) => void runAgent(event)}>
             {runError ? <ErrorNotice message={runError} /> : null}
@@ -297,7 +298,7 @@ export function Agents(): JSX.Element {
               />
             </Field>
             <button type="submit" className="btn btn--primary" disabled={!selected || !tenantId || busy || brief.trim().length === 0}>
-              {busy ? "Sending…" : "Send to the agent"}
+              {busy ? "Starting…" : "Start"}
             </button>
           </form>
         </Card>

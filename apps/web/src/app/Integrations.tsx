@@ -6,6 +6,7 @@ import { useHashPath } from "../hooks/useHashPath";
 import { useConsole } from "./context";
 import type { IntegrationCatalog, IntegrationConnection } from "../lib/types";
 import { Badge, Card, EmptyState, ErrorNotice, Field, LoadingState } from "../components/ui";
+import { channelName, statusName, timeAgo } from "../lib/labels";
 
 interface ConnectResponse {
   provider: string;
@@ -279,17 +280,17 @@ export function Integrations(): JSX.Element {
           {connections.loading ? <LoadingState /> : null}
           {connections.error ? <ErrorNotice message={connections.error} /> : null}
           {connections.data && connections.data.connections.length === 0 ? (
-            <EmptyState message="No channel yet. Connect one below and your agents can start working." />
+            <EmptyState message="No channel yet. Connect one below and your team can start working." />
           ) : null}
           {connections.data && connections.data.connections.length > 0 ? (
             <table className="table">
               <thead>
                 <tr>
-                  <th>Provider</th>
-                  <th>Platform</th>
-                  <th>Status</th>
-                  <th>Last synced</th>
-                  <th>Actions</th>
+                  <th>Channel</th>
+                  <th>Account</th>
+                  <th>State</th>
+                  <th>Last checked</th>
+                  <th>What you can do</th>
                 </tr>
               </thead>
               <tbody>
@@ -312,13 +313,13 @@ export function Integrations(): JSX.Element {
                   return (
                     <tr key={connection.id}>
                       <td>
-                        <strong>{connection.display_name ?? connection.provider}</strong>
-                        <div className="muted mono">{connection.provider}</div>
+                        <strong>{connection.display_name ?? channelName(connection.provider)}</strong>
+                        <div className="muted">{channelName(connection.provider)}</div>
                         {connection.authorized_account_name ? (
                           <div className="muted">{connection.authorized_account_name}</div>
                         ) : null}
                       </td>
-                      <td className="muted">{connection.platform}</td>
+                      <td className="muted">{connection.platform ?? "—"}</td>
                       <td>
                         <Badge
                           tone={
@@ -329,16 +330,14 @@ export function Integrations(): JSX.Element {
                                 : "warn"
                           }
                         >
-                          {connection.status}
+                          {statusName(connection.status)}
                         </Badge>
                         {connection.last_error ? (
                           <div className="table__error">{connection.last_error}</div>
                         ) : null}
                       </td>
-                      <td className="muted mono">
-                        {connection.last_synced_at
-                          ? new Date(connection.last_synced_at).toLocaleString()
-                          : "never"}
+                      <td className="muted">
+                        {connection.last_synced_at ? timeAgo(connection.last_synced_at) : "not yet"}
                       </td>
                       <td>
                         <div className="row">
@@ -349,7 +348,7 @@ export function Integrations(): JSX.Element {
                               disabled={busyAction !== null}
                               onClick={() => void runVerify(connection)}
                             >
-                              {checking ? "Checking…" : "Check"}
+                              {checking ? "Checking…" : "Check it works"}
                             </button>
                           ) : null}
                           {refreshable ? (
@@ -359,7 +358,7 @@ export function Integrations(): JSX.Element {
                               disabled={busyAction !== null}
                               onClick={() => void runRefresh(connection)}
                             >
-                              {refreshing ? "Refreshing…" : "Refresh"}
+                              {refreshing ? "Refreshing…" : "Renew access"}
                             </button>
                           ) : null}
                           {!checkable && !refreshable ? <span className="muted">—</span> : null}
@@ -379,18 +378,18 @@ export function Integrations(): JSX.Element {
           ) : null}
         </Card>
 
-        <Card title="Channels you can connect" subtitle="We talk to each one directly, so your work stays in one place" flush>
+        <Card title="Channels you can add" subtitle="We talk to each one directly, so your work stays in one place" flush>
           {catalog.loading ? <LoadingState /> : null}
           {catalog.error ? <ErrorNotice message={catalog.error} /> : null}
           {catalog.data ? (
             <table className="table">
               <thead>
                 <tr>
-                  <th>Provider</th>
-                  <th>Tier</th>
-                  <th>Ready</th>
-                  <th>Platforms</th>
-                  <th>Capabilities</th>
+                  <th>Channel</th>
+                  <th>Access</th>
+                  <th>Ready to use</th>
+                  <th>Works with</th>
+                  <th>Can do</th>
                 </tr>
               </thead>
               <tbody>
@@ -439,7 +438,7 @@ export function Integrations(): JSX.Element {
         </Card>
       </div>
 
-      <Card title="Connect a channel" subtitle="One click. We never ask for your password.">
+      <Card title="Connect by hand" subtitle="Only if the one-click route does not work for you. We never ask for your password.">
         <form className="stack" onSubmit={(event) => void connect(event)}>
           {error ? <ErrorNotice message={error} /> : null}
           {notice ? (
@@ -450,7 +449,7 @@ export function Integrations(): JSX.Element {
           ) : null}
           {authorizationLink ? (
             <div className="notice notice--warn">
-              <span>Popup blocked</span>
+              <span>The sign-in window was blocked</span>
               <span>
                 The browser blocked the authorization window.{" "}
                 <a
@@ -497,7 +496,7 @@ export function Integrations(): JSX.Element {
               required
               value={connectionId}
               onChange={(event) => setConnectionId(event.target.value)}
-              placeholder="meta-ad-account-123"
+              placeholder="your account number"
             />
           </Field>
           {selectedProvider?.authStrategy === "api_key" ? (
@@ -507,7 +506,7 @@ export function Integrations(): JSX.Element {
                 type="password"
                 value={accessToken}
                 onChange={(event) => setAccessToken(event.target.value)}
-                placeholder="Provider API key"
+                placeholder="the API key from the channel"
               />
             </Field>
           ) : null}
@@ -528,7 +527,7 @@ export function Integrations(): JSX.Element {
           ) : null}
           {selectedProvider && needsDeploymentCredentials && !selectedProvider.configured ? (
             <div className="notice notice--warn">
-              <span>Missing configuration</span>
+              <span>This channel is not set up yet</span>
               <span className="mono">
                 {missingEnv.join(", ") || "the provider credentials on this deployment"}
               </span>

@@ -32,11 +32,11 @@ export function Workflows(): JSX.Element {
       } else {
         setResult({
           key: workflowKey,
-          message: `Triggered ${response.workflow}. The automation runtime accepted the webhook.`,
+          message: "Started. Your routine is running now, and you can keep working.",
         });
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not trigger the workflow");
+      setError(cause instanceof Error ? cause.message : "Could not start the routine");
     } finally {
       setBusyKey(null);
     }
@@ -47,14 +47,14 @@ export function Workflows(): JSX.Element {
       {error ? <ErrorNotice message={error} /> : null}
       {result ? (
         <div className="notice notice--ok">
-          <span>Workflow triggered</span>
+          <span>Started</span>
           <span>{result.message}</span>
         </div>
       ) : null}
 
       <Card
         title="Routines that run on their own"
-        subtitle="Set them once and they keep working while you get on with your business"
+        subtitle="Set them once and they keep working while you get on with your business. Use Run now to see one through."
         flush
       >
         {catalog.loading ? <LoadingState /> : null}
@@ -63,10 +63,9 @@ export function Workflows(): JSX.Element {
           <table className="table">
             <thead>
               <tr>
-                <th>Workflow</th>
-                <th>Webhook</th>
-                <th>Queue</th>
-                <th>Active workflow required</th>
+                <th>Routine</th>
+                <th>When it runs</th>
+                <th>Needs the scheduler on</th>
                 <th />
               </tr>
             </thead>
@@ -77,8 +76,7 @@ export function Workflows(): JSX.Element {
                     <strong>{workflow.name}</strong>
                     <div className="muted">{workflow.description}</div>
                   </td>
-                  <td className="table__tools">{workflow.webhookPath}</td>
-                  <td className="muted mono">{workflow.queue}</td>
+                  <td className="muted">On a schedule, or when you ask</td>
                   <td>
                     <Badge tone={workflow.requiresActiveWorkflow ? "warn" : "neutral"}>
                       {workflow.requiresActiveWorkflow ? "yes" : "no"}
@@ -91,7 +89,7 @@ export function Workflows(): JSX.Element {
                       disabled={busyKey === workflow.key || !tenantId}
                       onClick={() => void trigger(workflow.key)}
                     >
-                      {busyKey === workflow.key ? "Triggering…" : "Trigger"}
+                      {busyKey === workflow.key ? "Starting…" : "Run now"}
                     </button>
                   </td>
                 </tr>

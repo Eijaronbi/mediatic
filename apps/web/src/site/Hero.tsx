@@ -31,15 +31,15 @@ export function Hero(): JSX.Element {
     <>
       <section className="hero">
         <div>
-          <span className="eyebrow">AI agents that run your ads</span>
+          <span className="eyebrow">Your AI marketing team</span>
           <h1 className="hero__title">
-            Your ads run themselves. <em>You approve what matters.</em>
+            Write it. Approve it. <em>Publish it from one place.</em>
           </h1>
           <p className="hero__lede">
-            Connect the accounts you already use. Tell the agents what you want. They research
-            your market, write your posts, run your campaigns across Google, Meta, TikTok,
-            LinkedIn, Pinterest, Reddit, Snapchat, YouTube and WhatsApp — and ask you before
-            anything goes live or spends money.
+            Connect the accounts you already use. Tell the team what you want. They research
+            your market, write your posts, run campaigns on Google, Meta, TikTok, LinkedIn, X,
+            Pinterest, Reddit, Snapchat, YouTube and WhatsApp, and ask you before anything
+            goes live or spends money.
           </p>
           <div className="hero__actions">
             <button type="button" className="btn btn--accent" onClick={() => navigate("/console/overview")}>
@@ -50,21 +50,21 @@ export function Hero(): JSX.Element {
             </button>
           </div>
           <p className="hero__note">
-            Nothing changes in your accounts until you approve it. Media spend always goes
+            Nothing in your accounts changes until you approve it. Media spend always goes
             straight from your accounts to the platforms.
           </p>
         </div>
 
         <div className="panel-card">
           <div className="panel-card__head">
-            <h2>Everything is running</h2>
+            <h2>Service status</h2>
             <span className="muted mono">{health.data?.environment ?? "—"}</span>
           </div>
           <div className="panel-card__body">
             <div className="status-list">
               <div className="status-row">
                 <StatusDot state={checkState(health.data?.status === "ok")} />
-                <span className="status-row__label">Your agents</span>
+                <span className="status-row__label">Your team</span>
                 <span className="status-row__value">
                   {health.loading ? "checking" : (health.data?.status ?? "unreachable")}
                 </span>
@@ -103,7 +103,7 @@ export function Hero(): JSX.Element {
         <div className="strip__inner">
           <div className="strip__cell">
             <div className="strip__value">{agents.data?.agents.length ?? "—"}</div>
-            <div className="strip__label">Agents on your team</div>
+            <div className="strip__label">Members on your team</div>
           </div>
           <div className="strip__cell">
             <div className="strip__value">{providers.data?.providers.length ?? "—"}</div>

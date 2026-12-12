@@ -16,6 +16,7 @@ import type {
   Workspace,
 } from "../lib/types";
 import { Badge, Card, EmptyState, ErrorNotice, Field, LoadingState, Stat, StatusDot } from "../components/ui";
+import { actionName, channelName, statusName, timeAgo } from "../lib/labels";
 
 export function Overview(): JSX.Element {
   const { token, tenant, tenants, reload } = useConsole();
@@ -35,11 +36,11 @@ export function Overview(): JSX.Element {
     setBriefResult(null);
 
     try {
-      const response = await apiRequest<{ runId: string; agent: string }>(
+      await apiRequest<{ runId: string; agent: string }>(
         `/v1/tenants/${tenantId}/agents/strategist/runs`,
         { method: "POST", token, body: { input: { brief: brief.trim() }, async: true } },
       );
-      setBriefResult(`${response.agent} picked it up. Anything that needs you lands in Waiting for you.`);
+      setBriefResult("Your team picked it up. Watch it appear under Waiting for you.");
       setBrief("");
     } catch (cause) {
       setBriefError(cause instanceof Error ? cause.message : "Could not send your request");
@@ -86,12 +87,12 @@ export function Overview(): JSX.Element {
     {
       done: Boolean(tenant),
       label: "Name your business",
-      detail: "Your agents use this to write in your voice.",
+      detail: "Your team uses this to write in your voice.",
       go: "/console/settings",
     },
     {
       done: false,
-      label: "Send your first request",
+      label: "Ask for your first thing",
       detail: "Ask for a plan, a post or a review above.",
       go: "/console/agents",
     },
@@ -106,8 +107,8 @@ export function Overview(): JSX.Element {
   return (
     <>
       <Card
-        title="What do you want the agents to do?"
-        subtitle="Say it in plain words. They do the work and ask you before anything goes live or spends money."
+        title="What do you want done?"
+        subtitle="Say it in plain words. Your team does the work and asks you before anything goes live or spends money."
       >
         <form className="stack" onSubmit={(event) => void sendBrief(event)}>
           {briefError ? <ErrorNotice message={briefError} /> : null}
@@ -122,7 +123,7 @@ export function Overview(): JSX.Element {
               value={brief}
               onChange={(event) => setBrief(event.target.value)}
               rows={3}
-              placeholder="Plan this week's posts for our new collection and tell me which one to boost."
+              placeholder="Plan this week's posts for our new collection and tell me which one to boost"
             />
           </Field>
           <div className="row">
@@ -131,7 +132,7 @@ export function Overview(): JSX.Element {
               className="btn btn--primary"
               disabled={!tenantId || busy || brief.trim().length === 0}
             >
-              {busy ? "Sending…" : "Send to the strategist"}
+              {busy ? "Starting…" : "Start"}
             </button>
             {[
               "Plan this week's content",
@@ -154,7 +155,7 @@ export function Overview(): JSX.Element {
       <div className="stat-grid">
         <Stat
           value={agents.data?.agents.length ?? "—"}
-          label="Agents on your team"
+          label="People on your team"
           hint="They cover research, writing, publishing, ads and reports"
         />
         <Stat
@@ -169,12 +170,12 @@ export function Overview(): JSX.Element {
         />
         <Stat
           value={workspaces.data?.workspaces.length ?? "—"}
-          label="Workspaces"
+          label="Spaces"
           hint={tenant ? tenant.name : "No business selected"}
         />
       </div>
 
-      <Card title="Getting started" subtitle="Four steps to your first result">
+      <Card title="Getting started" subtitle="Four steps to your first result. Pick one to go there.">
         <ol className="checklist">
           {steps.map((step) => (
             <li key={step.label}>
@@ -195,8 +196,8 @@ export function Overview(): JSX.Element {
       <div className="split">
         <div className="stack">
           <Card
-            title="Everything is running"
-            subtitle="A quick look at the services behind your agents"
+            title="Everything is working"
+            subtitle="A quick look at the parts that keep your team running"
             actions={
               <button type="button" className="btn btn--small" onClick={() => ready.reload()}>
                 Refresh
@@ -206,7 +207,7 @@ export function Overview(): JSX.Element {
             <div className="status-list">
               <div className="status-row">
                 <StatusDot state={health.data?.status === "ok" ? "ok" : "bad"} />
-                <span className="status-row__label">Your agents</span>
+                <span className="status-row__label">Your team</span>
                 <span className="status-row__value">{health.data?.status ?? "unreachable"}</span>
               </div>
               <div className="status-row">
@@ -234,38 +235,36 @@ export function Overview(): JSX.Element {
           </Card>
 
           <Card
-            title="What your agents have been doing"
+            title="What your team has done"
             subtitle="The last actions they took, newest first"
             flush
           >
             {toolCalls.loading ? <LoadingState /> : null}
             {toolCalls.error ? <ErrorNotice message={toolCalls.error} /> : null}
             {toolCalls.data && toolCalls.data.toolCalls.length === 0 ? (
-              <EmptyState message="Nothing yet. Send your first request and it will show up here." />
+              <EmptyState message="Nothing yet. Ask for something above and the first result shows up here." />
             ) : null}
             {toolCalls.data && toolCalls.data.toolCalls.length > 0 ? (
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Tool</th>
-                    <th>Provider</th>
-                    <th>Status</th>
-                    <th>Recorded</th>
+                    <th>Action</th>
+                    <th>Channel</th>
+                    <th>Result</th>
+                    <th>When</th>
                   </tr>
                 </thead>
                 <tbody>
                   {toolCalls.data.toolCalls.map((call) => (
                     <tr key={call.id}>
-                      <td>
-                        <span className="mono">{call.tool_name}</span>
-                      </td>
-                      <td className="muted">{call.provider ?? "—"}</td>
+                      <td>{actionName(call.tool_name)}</td>
+                      <td className="muted">{channelName(call.provider) || "—"}</td>
                       <td>
                         <Badge tone={call.status === "executed" || call.status === "succeeded" ? "ok" : call.status === "failed" ? "bad" : "neutral"}>
-                          {call.status}
+                          {statusName(call.status)}
                         </Badge>
                       </td>
-                      <td className="muted mono">{new Date(call.created_at).toLocaleString()}</td>
+                      <td className="muted">{timeAgo(call.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -278,11 +277,11 @@ export function Overview(): JSX.Element {
           {tenants.length === 0 ? (
             <CreateTenant onCreated={reload} token={token} />
           ) : (
-            <Card title="Your business" subtitle="Everything your agents do belongs to this business">
+            <Card title="Your business" subtitle="Everything your team does belongs to this business">
               <dl className="kv">
                 <dt>Name</dt>
                 <dd>{tenantRecord.data?.tenant.name ?? tenant?.name ?? "—"}</dd>
-                <dt>Slug</dt>
+                <dt>Short link</dt>
                 <dd className="mono">{tenantRecord.data?.tenant.slug ?? tenant?.slug ?? "—"}</dd>
                 <dt>Plan</dt>
                 <dd>{tenantRecord.data?.tenant.plan ?? "—"}</dd>
@@ -292,25 +291,25 @@ export function Overview(): JSX.Element {
                     {tenantRecord.data?.tenant.status ?? "unknown"}
                   </Badge>
                 </dd>
-                <dt>Your role</dt>
+                <dt>Your access</dt>
                 <dd>{tenant?.role ?? "—"}</dd>
               </dl>
             </Card>
           )}
 
-          <Card title="Workspaces" subtitle="Separate spaces inside your business" flush>
+          <Card title="Spaces" subtitle="Separate areas inside your business, for a brand or a campaign" flush>
             {workspaces.loading ? <LoadingState /> : null}
             {workspaces.error ? <ErrorNotice message={workspaces.error} /> : null}
             {workspaces.data && workspaces.data.workspaces.length === 0 ? (
-              <EmptyState message="No workspaces yet." />
+              <EmptyState message="No spaces yet. Your business starts with one." />
             ) : null}
             {workspaces.data && workspaces.data.workspaces.length > 0 ? (
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Workspace</th>
-                    <th>Timezone</th>
-                    <th>Currency</th>
+                    <th>Space</th>
+                    <th>Days are in</th>
+                    <th>Money is in</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -330,15 +329,15 @@ export function Overview(): JSX.Element {
             {approvals.loading ? <LoadingState /> : null}
             {approvals.error ? <ErrorNotice message={approvals.error} /> : null}
             {approvals.data && approvals.data.approvals.length === 0 ? (
-              <EmptyState message="Nothing is waiting for you. The agents are working." />
+              <EmptyState message="Nothing is waiting for you. Your team is working." />
             ) : null}
             {approvals.data && approvals.data.approvals.length > 0 ? (
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Kind</th>
+                    <th>What they want to do</th>
                     <th>Status</th>
-                    <th>Requested</th>
+                    <th>Asked</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -389,7 +388,7 @@ function CreateTenant({ token, onCreated }: { token: string; onCreated: () => vo
   };
 
   return (
-    <Card title="Set up your business" subtitle="One place for your channels, agents and history">
+    <Card title="Set up your business" subtitle="One place for your channels, your team and your history">
       <form className="stack" onSubmit={(event) => void submit(event)}>
         {error ? <ErrorNotice message={error} /> : null}
         <Field label="Business name">
@@ -400,7 +399,7 @@ function CreateTenant({ token, onCreated }: { token: string; onCreated: () => vo
             placeholder="Northwind Media"
           />
         </Field>
-        <Field label="Short name (optional)">
+        <Field label="Short link (optional)">
           <input
             value={slug}
             onChange={(event) => setSlug(event.target.value)}
