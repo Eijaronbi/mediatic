@@ -1,0 +1,529 @@
+{
+  "name": "Mediatic · Campaign optimization cycle",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mediatic/campaigns/optimize",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "673440b8-0000-4000-8000-673440b8e16e",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        300
+      ],
+      "webhookId": "mediatic-campaigns-optimize",
+      "notes": "Triggered by the API or by the six hour schedule."
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "73c42e17-0000-4000-8000-73c42e179cb6",
+      "name": "Every six hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        100
+      ],
+      "notes": "The optimizer watches spend between the owner's reviews."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "tenantId",
+              "value": "={{ $json.tenantId || $vars.MEDIATIC_TENANT_ID || '00000000-0000-4000-8000-000000000000' }}",
+              "type": "string"
+            },
+            {
+              "name": "brief",
+              "value": "={{ $json.brief || $vars.MEDIATIC_OPTIMIZER_BRIEF || 'Review what is running and propose the smallest budget and pause changes that stay inside the guardrails.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bc3cc330-0000-4000-8000-bc3cc330bf0d",
+      "name": "Run context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        300
+      ],
+      "notes": "Who to optimise for and what the owner allows."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/analyst/runs'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ input: { brief: 'Read the performance of every live campaign and report spend, clicks and conversions against the plan.' }, async: true }) }}"
+      },
+      "id": "bfed0e12-0000-4000-8000-bfed0e127bac",
+      "name": "Read what is live",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "The optimizer needs evidence before it changes anything.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "amount": 30,
+        "unit": "seconds"
+      },
+      "id": "ac07c27d-0000-4000-8000-ac07c27ddb69",
+      "name": "Give the team time to work",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        940,
+        300
+      ],
+      "webhookId": "ac07c27d-0000-4000-8000-ac07c27ddb69",
+      "notes": "The analyst needs a moment to read every channel."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/runs/' + $('Read what is live').item.json.runId",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "1bc1ac57-0000-4000-8000-1bc1ac57e0f2",
+      "name": "Read the report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "The evidence the optimizer works from.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/optimizer/runs'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ input: { brief: 'Use this report to decide what to change. Report: ' + ($('Read the report').item.json.run?.output?.summary || '') + ' Instructions: ' + $('Run context').item.json.brief }, async: true }) }}"
+      },
+      "id": "c710c8b8-0000-4000-8000-c710c8b854c4",
+      "name": "Propose the changes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1420,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Every budget change the optimizer proposes goes to the owner first.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "amount": 30,
+        "unit": "seconds"
+      },
+      "id": "85cf8cbb-0000-4000-8000-85cf8cbb0605",
+      "name": "Give the owner time",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1660,
+        300
+      ],
+      "webhookId": "85cf8cbb-0000-4000-8000-85cf8cbb0605",
+      "notes": "The optimizer prepares its changes and files them for approval."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/approvals'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "f24d4eb9-0000-4000-8000-f24d4eb96afa",
+      "name": "Check what needs approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1900,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Anything still waiting needs the owner.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "pending-check",
+              "leftValue": "={{ $json.approvals ? ($json.approvals.length > 0 ? 'needs-review' : 'clear') : 'clear' }}",
+              "rightValue": "clear",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d462c487-0000-4000-8000-d462c4872d10",
+      "name": "Approved by the owner?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2140,
+        300
+      ],
+      "notes": "Report whether the changes are done or waiting."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "workflow",
+              "value": "campaign_optimization_cycle",
+              "type": "string"
+            },
+            {
+              "name": "tenantId",
+              "value": "={{ $('Run context').item.json.tenantId }}",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "value": "waiting-for-approval",
+              "type": "string"
+            },
+            {
+              "name": "pending",
+              "value": "={{ ($json.approvals || []).filter((approval) => approval.status === 'pending').length }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f621c875-0000-4000-8000-f621c875ec5c",
+      "name": "Waiting for approval",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2380,
+        440
+      ],
+      "notes": "The changes are ready and waiting for the owner."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "workflow",
+              "value": "campaign_optimization_cycle",
+              "type": "string"
+            },
+            {
+              "name": "tenantId",
+              "value": "={{ $('Run context').item.json.tenantId }}",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "value": "optimisation-ran",
+              "type": "string"
+            },
+            {
+              "name": "pending",
+              "value": "={{ ($json.approvals || []).filter((approval) => approval.status === 'pending').length }}",
+              "type": "number"
+            },
+            {
+              "name": "finishedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0ecd74de-0000-4000-8000-0ecd74de20ea",
+      "name": "Run summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2620,
+        300
+      ],
+      "notes": "What ran, for the audit trail and the operator."
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Run context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every six hours": {
+      "main": [
+        [
+          {
+            "node": "Run context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run context": {
+      "main": [
+        [
+          {
+            "node": "Read what is live",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read what is live": {
+      "main": [
+        [
+          {
+            "node": "Give the team time to work",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Give the team time to work": {
+      "main": [
+        [
+          {
+            "node": "Read the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the report": {
+      "main": [
+        [
+          {
+            "node": "Propose the changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Propose the changes": {
+      "main": [
+        [
+          {
+            "node": "Give the owner time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Give the owner time": {
+      "main": [
+        [
+          {
+            "node": "Check what needs approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check what needs approval": {
+      "main": [
+        [
+          {
+            "node": "Approved by the owner?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved by the owner?": {
+      "main": [
+        [
+          {
+            "node": "Run summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Waiting for approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waiting for approval": {
+      "main": [
+        [
+          {
+            "node": "Run summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "x-mediatic-authored": true,
+  "x-mediatic-description": "Reads campaign performance and proposes budget changes for approval."
+}

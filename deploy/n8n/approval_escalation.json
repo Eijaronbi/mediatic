@@ -1,0 +1,354 @@
+{
+  "name": "Mediatic · Approval escalation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mediatic/approvals/escalate",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "003de050-0000-4000-8000-003de0501d3a",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        300
+      ],
+      "webhookId": "mediatic-approvals-escalate",
+      "notes": "Triggered by the API or by the hourly schedule."
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "27e90db1-0000-4000-8000-27e90db1222a",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        100
+      ],
+      "notes": "Check once an hour for approvals nobody has answered."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "tenantId",
+              "value": "={{ $json.tenantId || $vars.MEDIATIC_TENANT_ID || '00000000-0000-4000-8000-000000000000' }}",
+              "type": "string"
+            },
+            {
+              "name": "hours",
+              "value": "={{ $json.hours || $vars.MEDIATIC_APPROVAL_ESCALATION_HOURS || 4 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bc3cc330-0000-4000-8000-bc3cc330bf0d",
+      "name": "Run context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        300
+      ],
+      "notes": "Which tenant, and how old an approval may get."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/approvals'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "96de7fb1-0000-4000-8000-96de7fb1c9b0",
+      "name": "Look at pending approvals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Everything the owner still has to answer.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const thresholdHours = Number({{ $vars.MEDIATIC_APPROVAL_ESCALATION_HOURS || 4 }});\nconst now = Date.now();\nconst approvals = items[0]?.json?.approvals ?? [];\nconst stale = approvals.filter((approval) => approval.status === 'pending' && now - new Date(approval.created_at).getTime() > thresholdHours * 3600 * 1000);\nconst channel = \"{{ $vars.MEDIATIC_ESCALATION_WEBHOOK || '' }}\";\nreturn [{ json: { stale, channel } }];"
+      },
+      "id": "29c3fe98-0000-4000-8000-29c3fe9895d6",
+      "name": "Find the old ones",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        940,
+        300
+      ],
+      "notes": "Approvals that have been waiting longer than the window."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "stale-check",
+              "leftValue": "={{ String($json.stale.length) }}",
+              "rightValue": "0",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "channel-check",
+              "leftValue": "={{ $json.channel }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0e9bbfb6-0000-4000-8000-0e9bbfb6055f",
+      "name": "Anyone waiting?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1180,
+        300
+      ],
+      "notes": "Escalate only when there is something old and somewhere to send it."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.channel }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ tenantId: $('Run context').item.json.tenantId, approvals: $json.stale }) }}"
+      },
+      "id": "ddd1411e-0000-4000-8000-ddd1411e2928",
+      "name": "Tell someone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1420,
+        160
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "The escalation channel is configured by the operator.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "workflow",
+              "value": "approval_escalation",
+              "type": "string"
+            },
+            {
+              "name": "tenantId",
+              "value": "={{ $('Run context').item.json.tenantId }}",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "value": "={{ $json.stale.length > 0 ? ($json.channel ? 'escalated' : 'no-escalation-channel') : 'nothing-to-escalate' }}",
+              "type": "string"
+            },
+            {
+              "name": "escalated",
+              "value": "={{ ($json.stale || []).length }}",
+              "type": "number"
+            },
+            {
+              "name": "finishedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0ecd74de-0000-4000-8000-0ecd74de20ea",
+      "name": "Run summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1660,
+        300
+      ],
+      "notes": "What was escalated, and where it went."
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Run context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Run context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run context": {
+      "main": [
+        [
+          {
+            "node": "Look at pending approvals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look at pending approvals": {
+      "main": [
+        [
+          {
+            "node": "Find the old ones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the old ones": {
+      "main": [
+        [
+          {
+            "node": "Anyone waiting?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anyone waiting?": {
+      "main": [
+        [
+          {
+            "node": "Tell someone",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell someone": {
+      "main": [
+        [
+          {
+            "node": "Run summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "x-mediatic-authored": true,
+  "x-mediatic-description": "Notifies approvers when a pending approval ages past its window."
+}

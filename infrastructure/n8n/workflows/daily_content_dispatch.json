@@ -5,36 +5,368 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "mediatic/content/dispatch",
-        "responseMode": "responseNode",
+        "responseMode": "lastNode",
         "options": {}
       },
-      "id": "92104366-0000-4000-8000-921043667800",
+      "id": "b74d7f97-0000-4000-8000-b74d7f972ecb",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        240,
+        200,
         300
       ],
-      "webhookId": "mediatic-content-dispatch"
+      "webhookId": "mediatic-content-dispatch",
+      "notes": "Triggered by the API or by the morning schedule."
     },
     {
       "parameters": {
-        "respondWith": "text",
-        "responseBody": "={{ JSON.stringify({ workflow: 'daily_content_dispatch', queue: 'publishing', receivedAt: $now.toISO(), tenantId: $('Webhook').item.json.body.tenantId ?? '' }) }}",
-        "options": {
-          "responseCode": 200
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24,
+              "triggerAtHour": 7
+            }
+          ]
         }
       },
-      "id": "1c476d6e-0000-4000-8000-1c476d6e8ca1",
-      "name": "Respond",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
+      "id": "22053bf3-0000-4000-8000-22053bf38e24",
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        100
+      ],
+      "notes": "One dispatch a day for the default tenant."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "tenantId",
+              "value": "={{ $json.tenantId || $vars.MEDIATIC_TENANT_ID || '00000000-0000-4000-8000-000000000000' }}",
+              "type": "string"
+            },
+            {
+              "name": "brief",
+              "value": "={{ $json.brief || $vars.MEDIATIC_CONTENT_BRIEF || 'Write today\\'s post for the connected channels. Use the brand voice and the current offers.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bc3cc330-0000-4000-8000-bc3cc330bf0d",
+      "name": "Run context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
         460,
         300
       ],
-      "notes": "Picks due content for the day and enqueues publishing jobs per platform."
+      "notes": "Who the content is for and what it should say."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/copywriter/runs'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ input: { brief: $('Run context').item.json.brief }, async: true }) }}"
+      },
+      "id": "1c1fe38d-0000-4000-8000-1c1fe38dbbd2",
+      "name": "Write the content",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Queue the copywriter. The agent writes the post and files it for review.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "amount": 30,
+        "unit": "seconds"
+      },
+      "id": "ac07c27d-0000-4000-8000-ac07c27ddb69",
+      "name": "Give the team time to work",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        940,
+        300
+      ],
+      "webhookId": "ac07c27d-0000-4000-8000-ac07c27ddb69",
+      "notes": "Agent runs are asynchronous. Give the writer time to finish before reading the result."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/runs/' + $('Write the content').item.json.runId",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "2176dde4-0000-4000-8000-2176dde43182",
+      "name": "Read what was written",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "The run carries the finished copy in its plan.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/approvals'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "f24d4eb9-0000-4000-8000-f24d4eb96afa",
+      "name": "Check what needs approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1420,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Nothing is published before the owner has seen it.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "content-pending",
+              "leftValue": "={{ (($json.approvals || []).filter((approval) => ((approval.payload || {}).contentItemId || '') === '$('Read what was written').item.json.run?.output?.plan?.[0]?.contentItemId || ''')).some((approval) => approval.status === 'pending') ? 'needs-review' : 'clear') }}",
+              "rightValue": "clear",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d462c487-0000-4000-8000-d462c4872d10",
+      "name": "Approved by the owner?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1660,
+        300
+      ],
+      "notes": "Proceed only when this piece of content is no longer waiting for the owner."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/publisher/runs'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ input: { brief: 'Publish this content exactly as written. Title: ' + '$('Read what was written').item.json.run?.output?.plan?.[0]?.arguments?.title || ''' + '. Body: ' + '$('Read what was written').item.json.run?.output?.plan?.[0]?.arguments?.body || ''' }, async: true }) }}"
+      },
+      "id": "eda19ee1-0000-4000-8000-eda19ee1f2f5",
+      "name": "Publish the content",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1900,
+        160
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "The publisher agent sends the approved copy to the connected channels.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "workflow",
+              "value": "daily_content_dispatch",
+              "type": "string"
+            },
+            {
+              "name": "tenantId",
+              "value": "={{ $('Run context').item.json.tenantId }}",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "value": "waiting-for-approval",
+              "type": "string"
+            },
+            {
+              "name": "contentItemId",
+              "value": "={{ '$('Read what was written').item.json.run?.output?.plan?.[0]?.contentItemId || ''' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f621c875-0000-4000-8000-f621c875ec5c",
+      "name": "Waiting for approval",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1900,
+        440
+      ],
+      "notes": "The content is ready and waiting for the owner."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "workflow",
+              "value": "daily_content_dispatch",
+              "type": "string"
+            },
+            {
+              "name": "tenantId",
+              "value": "={{ $('Run context').item.json.tenantId }}",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "value": "dispatch-ran",
+              "type": "string"
+            },
+            {
+              "name": "contentItemId",
+              "value": "={{ '$('Read what was written').item.json.run?.output?.plan?.[0]?.contentItemId || ''' }}",
+              "type": "string"
+            },
+            {
+              "name": "finishedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0ecd74de-0000-4000-8000-0ecd74de20ea",
+      "name": "Run summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2140,
+        300
+      ],
+      "notes": "What ran, for the audit trail and the operator."
     }
   ],
   "connections": {
@@ -42,7 +374,113 @@
       "main": [
         [
           {
-            "node": "Respond",
+            "node": "Run context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every morning": {
+      "main": [
+        [
+          {
+            "node": "Run context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run context": {
+      "main": [
+        [
+          {
+            "node": "Write the content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the content": {
+      "main": [
+        [
+          {
+            "node": "Give the team time to work",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Give the team time to work": {
+      "main": [
+        [
+          {
+            "node": "Read what was written",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read what was written": {
+      "main": [
+        [
+          {
+            "node": "Check what needs approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check what needs approval": {
+      "main": [
+        [
+          {
+            "node": "Approved by the owner?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved by the owner?": {
+      "main": [
+        [
+          {
+            "node": "Publish the content",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Waiting for approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish the content": {
+      "main": [
+        [
+          {
+            "node": "Run summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waiting for approval": {
+      "main": [
+        [
+          {
+            "node": "Run summary",
             "type": "main",
             "index": 0
           }
@@ -52,11 +490,14 @@
   },
   "active": true,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "saveManualExecutions": true
   },
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": true
   },
-  "tags": []
+  "tags": [],
+  "x-mediatic-authored": true,
+  "x-mediatic-description": "Picks due content for the day and enqueues publishing jobs per platform."
 }

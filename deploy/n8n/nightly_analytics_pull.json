@@ -1,0 +1,296 @@
+{
+  "name": "Mediatic · Nightly analytics pull",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mediatic/analytics/nightly",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "a9b08278-0000-4000-8000-a9b082784d02",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        300
+      ],
+      "webhookId": "mediatic-analytics-nightly",
+      "notes": "Triggered by the API or by the night schedule."
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24,
+              "triggerAtHour": 2
+            }
+          ]
+        }
+      },
+      "id": "ad1830ed-0000-4000-8000-ad1830ed6419",
+      "name": "Every night",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        100
+      ],
+      "notes": "One pull a night for the default tenant."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "tenantId",
+              "value": "={{ $json.tenantId || $vars.MEDIATIC_TENANT_ID || '00000000-0000-4000-8000-000000000000' }}",
+              "type": "string"
+            },
+            {
+              "name": "brief",
+              "value": "={{ $json.brief || $vars.MEDIATIC_ANALYTICS_BRIEF || 'Pull yesterday\\'s performance from every connected channel and report spend, reach, clicks and conversions.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bc3cc330-0000-4000-8000-bc3cc330bf0d",
+      "name": "Run context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        300
+      ],
+      "notes": "Which tenant to report on."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/analyst/runs'",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ input: { brief: $('Run context').item.json.brief }, async: true }) }}"
+      },
+      "id": "9fc6a988-0000-4000-8000-9fc6a988b3f8",
+      "name": "Pull the numbers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Queue the analyst. It reads the connected channels through the integration layer.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "amount": 30,
+        "unit": "seconds"
+      },
+      "id": "ac07c27d-0000-4000-8000-ac07c27ddb69",
+      "name": "Give the team time to work",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        940,
+        300
+      ],
+      "webhookId": "ac07c27d-0000-4000-8000-ac07c27ddb69",
+      "notes": "The analyst needs a moment to read every channel."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($vars.MEDIATIC_API_URL || 'http://api:4000') }} + '/v1/tenants/' + $('Run context').item.json.tenantId + '/agents/runs/' + $('Pull the numbers').item.json.runId",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "1bc1ac57-0000-4000-8000-1bc1ac57e0f2",
+      "name": "Read the report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "The run carries the report in its output.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "workflow",
+              "value": "nightly_analytics_pull",
+              "type": "string"
+            },
+            {
+              "name": "tenantId",
+              "value": "={{ $('Run context').item.json.tenantId }}",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "value": "report-ready",
+              "type": "string"
+            },
+            {
+              "name": "report",
+              "value": "={{ $('Read the report').item.json.run?.output?.summary || '' }}",
+              "type": "string"
+            },
+            {
+              "name": "finishedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0ecd74de-0000-4000-8000-0ecd74de20ea",
+      "name": "Run summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1420,
+        300
+      ],
+      "notes": "The nightly report and its tenant."
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Run context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every night": {
+      "main": [
+        [
+          {
+            "node": "Run context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run context": {
+      "main": [
+        [
+          {
+            "node": "Pull the numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pull the numbers": {
+      "main": [
+        [
+          {
+            "node": "Give the team time to work",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Give the team time to work": {
+      "main": [
+        [
+          {
+            "node": "Read the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the report": {
+      "main": [
+        [
+          {
+            "node": "Run summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "x-mediatic-authored": true,
+  "x-mediatic-description": "Pulls platform performance data and stores daily snapshots."
+}

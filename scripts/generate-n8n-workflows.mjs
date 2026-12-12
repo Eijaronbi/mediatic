@@ -72,11 +72,13 @@ function workflowFile(definition) {
         main: [[{ node: "Respond", type: "main", index: 0 }]],
       },
     },
-    active: true,
+    active: false,
     settings: { executionOrder: "v1" },
     pinData: {},
     meta: { templateCredsSetupCompleted: true },
     tags: [],
+    "x-mediatic-stub": true,
+    "x-mediatic-description": description,
   };
 }
 
@@ -95,8 +97,10 @@ for (const definition of definitions) {
     }
   }
 
+  // A generated file is a placeholder for a workflow nobody has written yet.
+  // It stays inactive so n8n does not run a two-node stub in production.
   await writeFile(file, `${JSON.stringify(workflowFile(definition), null, 2)}\n`, "utf8");
-  console.log(`wrote ${file}`);
+  console.log(`wrote ${file} (inactive stub)`);
 }
 
 console.log(`${definitions.length} workflow definitions generated`);

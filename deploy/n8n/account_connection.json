@@ -1,5 +1,5 @@
 {
-  "name": "Mediatic \u00b7 Connect and verify a channel account",
+  "name": "Mediatic · Connect and verify a channel account",
   "nodes": [
     {
       "parameters": {
@@ -71,7 +71,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
             },
             {
               "name": "Accept",
@@ -111,7 +111,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
             },
             {
               "name": "Accept",
@@ -209,7 +209,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
             },
             {
               "name": "Accept",
@@ -283,7 +283,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "=Bearer {{ $vars.MEDIATIC_TOKEN }}"
+              "value": "={{ 'Bearer ' + $vars.MEDIATIC_TOKEN }}"
             },
             {
               "name": "Accept",
@@ -895,5 +895,6 @@
   "versionId": "mediatic-pipeline-1",
   "triggerPaths": [
     "mediatic/integrations/connect"
-  ]
+  ],
+  "x-mediatic-authored": true
 }
