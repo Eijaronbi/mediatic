@@ -35,6 +35,13 @@ export interface EndpointSpec {
   query?: Record<string, string>;
   /** Body field mapping: arg name -> body key. Unmapped args are ignored. */
   bodyFields?: Record<string, string>;
+  /**
+   * Argument types for body fields that are not plain strings.
+   *
+   * Without this a model would send a budget as text and the provider would
+   * reject it, so the agent layer reads these to build a correct schema.
+   */
+  bodyFieldTypes?: Record<string, "string" | "number" | "boolean">;
   /** Extra static headers (for example Google Ads developer-token). */
   headers?: Record<string, string>;
   /** Additional body fields sent verbatim as static values. */

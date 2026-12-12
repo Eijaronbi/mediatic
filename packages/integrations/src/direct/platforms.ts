@@ -106,6 +106,7 @@ export const META_DESCRIPTOR: PlatformDescriptor = {
       description: "Create a Meta Ads campaign",
       placement: "bearer",
       bodyFields: { name: "name", objective: "objective", dailyBudget: "daily_budget", status: "status" },
+      bodyFieldTypes: { dailyBudget: "number" },
       staticBody: { special_ad_categories: [] },
     },
     {
@@ -125,6 +126,7 @@ export const META_DESCRIPTOR: PlatformDescriptor = {
         optimizationGoal: "optimization_goal",
         status: "status",
       },
+      bodyFieldTypes: { dailyBudget: "number" },
     },
     {
       name: "create_ad",
@@ -147,6 +149,7 @@ export const META_DESCRIPTOR: PlatformDescriptor = {
       description: "Update Meta ad set daily or lifetime budget",
       placement: "bearer",
       bodyFields: { dailyBudget: "daily_budget", lifetimeBudget: "lifetime_budget" },
+      bodyFieldTypes: { dailyBudget: "number", lifetimeBudget: "number" },
     },
     {
       name: "pause_campaign",
@@ -572,6 +575,7 @@ export const PINTEREST_DESCRIPTOR: PlatformDescriptor = {
       description: "Create a Pinterest ad campaign",
       placement: "bearer",
       bodyFields: { name: "name", objective: "objective", dailyBudget: "daily_budget" },
+      bodyFieldTypes: { dailyBudget: "number" },
     },
     {
       name: "campaign_analytics",
@@ -681,6 +685,7 @@ export const SNAP_DESCRIPTOR: PlatformDescriptor = {
       description: "Create a Snapchat campaign",
       placement: "bearer",
       bodyFields: { name: "name", objective: "objective", dailyBudget: "daily_budget" },
+      bodyFieldTypes: { dailyBudget: "number" },
     },
     {
       name: "campaign_report",

@@ -9,6 +9,7 @@ import { agentRunsTotal } from "../lib/metrics.js";
 import type { AppConfig } from "@mediatic/config";
 import type { SupabaseAdminClient } from "@mediatic/database";
 import type { AgentSpec } from "@mediatic/agents";
+import type { AgentRuntime } from "../runtime.js";
 
 async function resolveWorkspaceId(db: SupabaseAdminClient, tenantId: string): Promise<string | null> {
   const { data, error } = await db
@@ -66,6 +67,7 @@ export function registerAgentRoutes(
   app: FastifyInstance,
   config: AppConfig,
   db: SupabaseAdminClient,
+  runtime: AgentRuntime,
 ): void {
   const agentRegistry = new AgentRegistry();
   const executor = new ToolExecutor({ config, db });
@@ -169,6 +171,29 @@ export function registerAgentRoutes(
     }
 
     agentRunsTotal.inc({ agent: agentKey, status: "queued" });
+
+    if (!input.async) {
+      await db
+        .from("agent_runs")
+        .update({ status: "running", started_at: new Date().toISOString() })
+        .eq("id", runId)
+        .eq("tenant_id", tenantId);
+
+      const outcome = await runtime.runner.run(runId);
+
+      reply.status(200).send({
+        runId,
+        status: outcome.status,
+        agent: spec.name,
+        requestedBy: membership.userId,
+        output: outcome.output,
+        ...(outcome.errorCode ? { errorCode: outcome.errorCode } : {}),
+        ...(outcome.errorMessage ? { errorMessage: outcome.errorMessage } : {}),
+      });
+      return;
+    }
+
+    runtime.worker?.notify();
 
     reply.status(202).send({
       runId,

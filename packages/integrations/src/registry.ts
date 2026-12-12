@@ -7,6 +7,7 @@ import { NangoAdapter } from "./providers/nango.js";
 import { UploadPostAdapter } from "./providers/uploadPost.js";
 import { oauthDescriptorForProvider, requiredEnvFor } from "./oauth.js";
 import type { CapabilityDeclaration, IntegrationAdapter, ProviderCredentials } from "./types.js";
+import type { AdapterEndpoint } from "./types.js";
 
 export type AdapterTier = "direct" | "aggregator" | "fallback";
 
@@ -15,6 +16,15 @@ export interface RegisteredAdapter {
   tier: AdapterTier;
   /** Lower number wins when several adapters offer the same capability. */
   priority: number;
+}
+
+/** One endpoint, bound to the provider that serves it. */
+export interface QualifiedEndpoint {
+  /** Provider-qualified name, for example "meta.publish_post". */
+  qualifiedName: string;
+  provider: string;
+  tier: AdapterTier;
+  endpoint: AdapterEndpoint;
 }
 
 /**
@@ -71,6 +81,50 @@ export class IntegrationRegistry {
         (capability) => capability.kind === kind && capability.platforms.includes(platform as never),
       ),
     );
+  }
+
+  /**
+   * Every endpoint the registry can serve, qualified by provider.
+   *
+   * The agent layer uses this to give a model an exact list of callable tools
+   * with accurate argument schemas. A provider that serves the same endpoint
+   * name as another still yields two distinct qualified names, so a tenant
+   * with two accounts never has to guess which one a call reaches.
+   */
+  endpoints(): QualifiedEndpoint[] {
+    const endpoints: QualifiedEndpoint[] = [];
+
+    for (const entry of this.all()) {
+      for (const endpoint of entry.adapter.endpoints ?? []) {
+        endpoints.push({
+          qualifiedName: `${entry.adapter.provider}.${endpoint.name}`,
+          provider: entry.adapter.provider,
+          tier: entry.tier,
+          endpoint,
+        });
+      }
+    }
+
+    return endpoints;
+  }
+
+  /**
+   * Finds one endpoint by its qualified name.
+   *
+   * The provider prefix is optional: a bare endpoint name resolves to the
+   * highest-priority adapter that serves it.
+   */
+  resolveEndpoint(qualifiedName: string): QualifiedEndpoint | undefined {
+    const separator = qualifiedName.indexOf(".");
+    if (separator > 0) {
+      const provider = qualifiedName.slice(0, separator);
+      const name = qualifiedName.slice(separator + 1);
+      return this.endpoints().find(
+        (candidate) => candidate.provider === provider && candidate.endpoint.name === name,
+      );
+    }
+
+    return this.endpoints().find((candidate) => candidate.endpoint.name === qualifiedName);
   }
 
   /**

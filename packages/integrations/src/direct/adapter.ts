@@ -1,7 +1,13 @@
 import type { AppConfig } from "@mediatic/config";
 import { AppError } from "@mediatic/shared";
 import { httpRequest } from "../http.js";
-import type { CapabilityDeclaration, ExecuteOptions, IntegrationAdapter, IntegrationContext } from "../types.js";
+import type {
+  AdapterEndpoint,
+  CapabilityDeclaration,
+  ExecuteOptions,
+  IntegrationAdapter,
+  IntegrationContext,
+} from "../types.js";
 import type { Platform } from "@mediatic/shared";
 import type { EndpointSpec, PlatformDescriptor } from "./types.js";
 
@@ -18,6 +24,7 @@ export class DirectPlatformAdapter implements IntegrationAdapter {
   readonly displayName: string;
   readonly platforms: readonly Platform[];
   readonly capabilities: CapabilityDeclaration[];
+  readonly endpoints: AdapterEndpoint[];
   readonly verificationStatus = "unverified" as const;
 
   private readonly descriptor: PlatformDescriptor;
@@ -36,6 +43,17 @@ export class DirectPlatformAdapter implements IntegrationAdapter {
       description: endpoint.description,
       requiresApproval: endpoint.requiresApproval,
       platforms: [descriptor.platform],
+    }));
+    this.endpoints = descriptor.endpoints.map((endpoint) => ({
+      name: endpoint.name,
+      kind: endpoint.kind,
+      risk: endpoint.risk,
+      description: endpoint.description,
+      requiresApproval: endpoint.requiresApproval,
+      path: endpoint.path,
+      ...(endpoint.bodyFields ? { bodyFields: endpoint.bodyFields } : {}),
+      ...(endpoint.bodyFieldTypes ? { bodyFieldTypes: endpoint.bodyFieldTypes } : {}),
+      ...(endpoint.query ? { query: endpoint.query } : {}),
     }));
   }
 
