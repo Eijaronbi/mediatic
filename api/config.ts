@@ -36,6 +36,8 @@ export default function handler(request: VercelRequest, response: VercelResponse
     apiBaseUrl: readEnv("PUBLIC_API_BASE_URL") || readEnv("VITE_API_BASE_URL"),
     supabaseUrl: readEnv("PUBLIC_SUPABASE_URL") || readEnv("VITE_SUPABASE_URL"),
     supabaseAnonKey: readEnv("PUBLIC_SUPABASE_ANON_KEY") || readEnv("VITE_SUPABASE_ANON_KEY"),
+    clerkPublishableKey:
+      readEnv("PUBLIC_CLERK_PUBLISHABLE_KEY") || readEnv("VITE_CLERK_PUBLISHABLE_KEY"),
     theme: readEnv("PUBLIC_THEME") || "system",
     demoAccount: demoEmail && demoPassword ? { email: demoEmail, password: demoPassword } : null,
   });

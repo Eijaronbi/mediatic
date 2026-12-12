@@ -25,6 +25,7 @@ const EXPOSED_ERROR_CODES: ErrorCode[] = [
   "INTEGRATION_ERROR",
   "PROVIDER_ERROR",
   "NOT_IMPLEMENTED",
+  "CONFIGURATION_ERROR",
 ];
 
 export class AppError extends Error {

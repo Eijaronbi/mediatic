@@ -1,3 +1,6 @@
+import { readFileSync, existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { z } from "zod";
 
 export const APP_ENVIRONMENTS = ["development", "staging", "production"] as const;
@@ -37,8 +40,52 @@ const baseSchema = z.object({
   SUPABASE_ANON_KEY: z.string().min(1),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   SUPABASE_DB_URL: z.string().default(""),
+  /**
+   * Secret used to sign the session token the browser sends to the API.
+   *
+   * It is the same secret PostgREST and Supabase Auth use to validate access
+   * tokens, so a token signed here is accepted by the database with the
+   * caller's row level security policies applied.
+   */
+  SUPABASE_JWT_SECRET: z.string().default(""),
+
+  /**
+   * Clerk publishable key. Safe to publish to the browser: it identifies the
+   * Clerk application and carries no secret.
+   */
+  CLERK_PUBLISHABLE_KEY: z.string().default(""),
+  /** Clerk backend API key. Used to read the signed-in user and its metadata. */
+  CLERK_SECRET_KEY: z.string().default(""),
+  /**
+   * Frontend API origin of the Clerk application.
+   *
+   * Optional: when it is empty the origin is derived from the publishable
+   * key, which is how a Clerk application is normally addressed.
+   */
+  CLERK_ISSUER: z.string().default(""),
 
   REDIS_URL: z.string().default("redis://localhost:6379"),
+
+  /**
+   * Whether the agent run worker is enabled.
+   *
+   * The worker is what actually executes agent runs: it claims queued runs,
+   * asks the model what to do, runs the tools the policy allows and records
+   * the result. With the worker disabled, runs stay queued forever.
+   */
+  WORKER_ENABLED: booleanish.default(true),
+  /** How often the worker looks for queued runs. */
+  WORKER_POLL_INTERVAL_MS: z.coerce.number().int().min(200).max(60_000).default(2000),
+  /** How many runs one worker tick may claim. */
+  WORKER_BATCH_SIZE: z.coerce.number().int().min(1).max(50).default(4),
+  /**
+   * Run the worker inside the API process.
+   *
+   * Convenient for a single-container deployment and for local development.
+   * A production deployment should run the worker as its own process so a
+   * long model call cannot slow down the HTTP API.
+   */
+  WORKER_INLINE: booleanish.default(true),
 
   N8N_BASE_URL: z.string().url().default("http://localhost:5678"),
   N8N_API_KEY: z.string().default(""),
@@ -137,8 +184,15 @@ export interface AppConfig {
   http: { host: string; port: number; apiBaseUrl: string; webBaseUrl: string; allowedOrigins: string[] };
   logging: { level: RawEnv["LOG_LEVEL"]; pretty: boolean };
   metrics: { authToken: string };
-  supabase: { url: string; anonKey: string; serviceRoleKey: string; dbUrl: string };
+  supabase: { url: string; anonKey: string; serviceRoleKey: string; dbUrl: string; jwtSecret: string };
+  clerk: { publishableKey: string; secretKey: string; issuer: string };
   redis: { url: string };
+  worker: {
+    enabled: boolean;
+    inline: boolean;
+    pollIntervalMs: number;
+    batchSize: number;
+  };
   n8n: { baseUrl: string; apiKey: string; webhookBaseUrl: string };
   encryption: { key: string };
   ai: {
@@ -236,8 +290,95 @@ function discoverAiProviders(source: NodeJS.ProcessEnv): Record<string, AiProvid
   return discovered;
 }
 
+/**
+ * Where a phone keeps its own credentials.
+ *
+ * A deployment that runs on the device should not need a person to copy a key
+ * by hand, so the configuration falls back to the storage the device already
+ * has. An environment variable always wins over a file.
+ */
+const CREDENTIAL_FILE_CANDIDATES = [
+  "/mnt/sdcard/mediatic/keys.env",
+  "/mnt/sdcard/airdrop and work/gemini.txt",
+  join(homedir(), ".config/mediatic/keys.env"),
+];
+
+const CREDENTIAL_KEYS = [
+  "CLERK_PUBLISHABLE_KEY",
+  "CLERK_SECRET_KEY",
+  "CLERK_ISSUER",
+  "SUPABASE_JWT_SECRET",
+];
+
+/**
+ * Reads credentials from the device storage.
+ *
+ * Two shapes are understood: `KEY=value` lines and a bare publishable or
+ * secret key on its own line, which is how a notes file usually keeps them.
+ */
+export function readDeviceCredentials(
+  explicitPath = "",
+): Record<string, string> {
+  const paths: string[] = [explicitPath];
+  const configured = process.env.MEDIATIC_KEYS_FILE;
+  if (configured) paths.push(configured);
+  paths.push(...CREDENTIAL_FILE_CANDIDATES);
+
+  const candidates = paths.filter((path, index) => path.length > 0 && paths.indexOf(path) === index);
+
+  for (const path of candidates) {
+    try {
+      if (!existsSync(path)) continue;
+
+      const values: Record<string, string> = {};
+
+      for (const rawLine of readFileSync(path, "utf8").split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith("#")) continue;
+
+        const assignment = /^([A-Z][A-Z0-9_]*)=(.*)$/.exec(line);
+        if (assignment) {
+          const key = assignment[1];
+          const rawValue = assignment[2];
+          if (!key || rawValue === undefined) continue;
+          const value = rawValue.trim().replace(/^["']|["']$/g, "");
+          if (CREDENTIAL_KEYS.includes(key) && value) values[key] = value;
+          continue;
+        }
+
+        const publishable = /(pk_(?:test|live)_[A-Za-z0-9_-]+)/.exec(line);
+        if (publishable?.[1] && !values.CLERK_PUBLISHABLE_KEY) {
+          values.CLERK_PUBLISHABLE_KEY = publishable[1];
+          continue;
+        }
+
+        const secret = /(sk_(?:test|live)_[A-Za-z0-9_-]+)/.exec(line);
+        if (secret?.[1] && !values.CLERK_SECRET_KEY) {
+          values.CLERK_SECRET_KEY = secret[1];
+        }
+      }
+
+      if (Object.keys(values).length > 0) return values;
+    } catch {
+      // A file that cannot be read is simply not a source of credentials.
+    }
+  }
+
+  return {};
+}
+
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
-  const parsed = baseSchema.safeParse(source);
+  // Device storage only fills gaps in the real environment. A caller that
+  // passes its own environment gets exactly what it passed.
+  const deviceCredentials = source === process.env ? readDeviceCredentials() : {};
+
+  const environment: NodeJS.ProcessEnv = { ...source };
+
+  for (const [key, value] of Object.entries(deviceCredentials)) {
+    if (!environment[key] || environment[key]?.trim() === "") environment[key] = value;
+  }
+
+  const parsed = baseSchema.safeParse(environment);
   if (!parsed.success) {
     throw new ConfigError(parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`));
   }
@@ -282,8 +423,20 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       anonKey: raw.SUPABASE_ANON_KEY,
       serviceRoleKey: raw.SUPABASE_SERVICE_ROLE_KEY,
       dbUrl: raw.SUPABASE_DB_URL,
+      jwtSecret: raw.SUPABASE_JWT_SECRET,
+    },
+    clerk: {
+      publishableKey: raw.CLERK_PUBLISHABLE_KEY,
+      secretKey: raw.CLERK_SECRET_KEY,
+      issuer: raw.CLERK_ISSUER,
     },
     redis: { url: raw.REDIS_URL },
+    worker: {
+      enabled: raw.WORKER_ENABLED,
+      inline: raw.WORKER_INLINE,
+      pollIntervalMs: raw.WORKER_POLL_INTERVAL_MS,
+      batchSize: raw.WORKER_BATCH_SIZE,
+    },
     n8n: { baseUrl: raw.N8N_BASE_URL, apiKey: raw.N8N_API_KEY, webhookBaseUrl: raw.N8N_WEBHOOK_BASE_URL },
     encryption: { key: raw.ENCRYPTION_KEY },
     ai: {

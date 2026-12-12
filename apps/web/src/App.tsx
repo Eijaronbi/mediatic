@@ -1,18 +1,123 @@
+import { useCallback, useEffect, useState } from "react";
+import { useAuth as useClerkAuth } from "@clerk/react";
 import { useHashPath } from "./hooks/useHashPath";
 import { useAuth } from "./hooks/useAuth";
 import { useTheme } from "./hooks/useTheme";
 import { Landing } from "./site/Landing";
 import { Console } from "./app/Console";
 import { SignIn } from "./app/SignIn";
+import {
+  clearStoredSession,
+  describeSessionError,
+  exchangeClerkToken,
+  isClerkConfigured,
+  readStoredSession,
+  storeSession,
+  type MediaticSession,
+} from "./lib/clerk";
+import { ErrorNotice, LoadingState } from "./components/ui";
+
+/** How often the Mediatic session is renewed while the tab stays open. */
+const RENEW_EVERY_MS = 45 * 60 * 1000;
 
 export function App(): JSX.Element {
   const path = useHashPath();
-  const auth = useAuth();
   useTheme();
 
   const consoleRoute = path.startsWith("/console");
 
   if (!consoleRoute) return <Landing />;
+
+  return isClerkConfigured() ? <ClerkConsole /> : <PasswordConsole />;
+}
+
+/**
+ * The console behind Clerk.
+ *
+ * Clerk holds the session; Mediatic holds the workspace. The two are joined
+ * once, when the person signs in, and the joined session is renewed quietly
+ * in the background so nobody is asked to sign in again mid-task.
+ */
+function ClerkConsole(): JSX.Element {
+  const clerk = useClerkAuth();
+  const [session, setSession] = useState<MediaticSession | null>(() => readStoredSession());
+  const [error, setError] = useState<string | null>(null);
+
+  const renew = useCallback(async (): Promise<void> => {
+    try {
+      const token = await clerk.getToken();
+      if (!token) {
+        throw new Error("That sign-in link has expired. Please sign in again.");
+      }
+
+      const next = await exchangeClerkToken(token);
+      storeSession(next);
+      setSession(next);
+      setError(null);
+    } catch (cause: unknown) {
+      setError(describeSessionError(cause instanceof Error ? cause.message : "Sign-in failed"));
+    }
+  }, [clerk]);
+
+  useEffect(() => {
+    if (!clerk.isLoaded) return;
+
+    if (!clerk.isSignedIn) {
+      clearStoredSession();
+      setSession(null);
+      return;
+    }
+
+    void renew();
+  }, [clerk.isLoaded, clerk.isSignedIn, renew]);
+
+  useEffect(() => {
+    if (!clerk.isSignedIn || !session) return;
+
+    const timer = window.setInterval(() => void renew(), RENEW_EVERY_MS);
+    return () => window.clearInterval(timer);
+  }, [clerk.isSignedIn, session, renew]);
+
+  if (!clerk.isLoaded) {
+    return (
+      <div className="state" style={{ paddingTop: "40vh" }}>
+        <span className="spinner" /> <span>Checking the session</span>
+      </div>
+    );
+  }
+
+  if (!clerk.isSignedIn) return <SignIn />;
+
+  if (!session) {
+    return (
+      <div className="state" style={{ paddingTop: "40vh" }}>
+        {error ? (
+          <ErrorNotice message={error} />
+        ) : (
+          <>
+            <span className="spinner" /> <span>Opening your workspace</span>
+          </>
+        )}
+        {error ? (
+          <button type="button" className="btn btn--primary" onClick={() => void renew()}>
+            Try again
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
+  return <Console token={session.accessToken} />;
+}
+
+/**
+ * The console behind a plain email and password.
+ *
+ * It stays for deployments that have no Clerk application yet, so the console
+ * never becomes unreachable while the identity provider is being set up.
+ */
+function PasswordConsole(): JSX.Element {
+  const auth = useAuth();
 
   if (auth.loading) {
     return (
@@ -26,3 +131,5 @@ export function App(): JSX.Element {
 
   return <Console token={auth.session.access_token} />;
 }
+
+export { LoadingState };

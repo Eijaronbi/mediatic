@@ -1,7 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { ClerkProvider } from "@clerk/react";
 import { App } from "./App";
-import { loadRuntimeConfig } from "./lib/config";
+import { getConfig, loadRuntimeConfig } from "./lib/config";
 import "./styles.css";
 
 async function bootstrap(): Promise<void> {
@@ -12,10 +13,25 @@ async function bootstrap(): Promise<void> {
     throw new Error("Root container missing");
   }
 
-  ReactDOM.createRoot(container).render(
+  const tree = (
     <React.StrictMode>
       <App />
-    </React.StrictMode>,
+    </React.StrictMode>
+  );
+
+  const publishableKey = getConfig().clerkPublishableKey.trim();
+
+  ReactDOM.createRoot(container).render(
+    publishableKey ? (
+      <ClerkProvider
+        publishableKey={publishableKey}
+        afterSignOutUrl={`${window.location.origin}${window.location.pathname}#/`}
+      >
+        {tree}
+      </ClerkProvider>
+    ) : (
+      tree
+    ),
   );
 }
 

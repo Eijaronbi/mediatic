@@ -9,8 +9,10 @@ onlyBuiltDependencies:
   - msgpackr-extract
 
 catalog:
+  "@clerk/react": ^6.22.1
   "@supabase/supabase-js": ^2.45.4
   "@types/node": ^20.14.10
+  jose: ^6.3.1
   typescript: ^5.5.4
   vitest: ^2.1.1
   zod: ^3.23.8

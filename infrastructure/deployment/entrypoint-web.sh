@@ -14,6 +14,7 @@ TARGET="/usr/share/nginx/html/config.json"
 API_BASE_URL="${PUBLIC_API_BASE_URL:-/api}"
 SUPABASE_URL="${PUBLIC_SUPABASE_URL:-}"
 SUPABASE_ANON_KEY="${PUBLIC_SUPABASE_ANON_KEY:-}"
+CLERK_PUBLISHABLE_KEY="${PUBLIC_CLERK_PUBLISHABLE_KEY:-}"
 DEMO_EMAIL="${PUBLIC_DEMO_ACCOUNT_EMAIL:-}"
 DEMO_PASSWORD="${PUBLIC_DEMO_ACCOUNT_PASSWORD:-}"
 
@@ -30,6 +31,7 @@ cat > "$TARGET" <<EOF
   "apiBaseUrl": "${API_BASE_URL}",
   "supabaseUrl": "${SUPABASE_URL}",
   "supabaseAnonKey": "${SUPABASE_ANON_KEY}",
+  "clerkPublishableKey": "${CLERK_PUBLISHABLE_KEY}",
   "theme": "system",
   ${DEMO_BLOCK}
 }

@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/server.js --sourcemap --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\"",
+    "dev:worker": "tsx watch src/worker.ts",
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/server.js --sourcemap --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\" && esbuild src/worker.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/worker.js --sourcemap --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\"",
     "start": "node dist/server.js",
+    "start:worker": "node dist/worker.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src"
   },
@@ -23,6 +25,7 @@
     "@supabase/supabase-js": "catalog:",
     "dotenv": "^16.4.5",
     "fastify": "^4.26.2",
+    "jose": "catalog:",
     "prom-client": "^15.1.3",
     "zod": "catalog:"
   },

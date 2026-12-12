@@ -7,11 +7,13 @@ import { createAdminClient, type SupabaseAdminClient } from "@mediatic/database"
 import { registerAuth } from "./plugins/auth.js";
 import { registerErrorHandler } from "./plugins/errorHandler.js";
 import { registerAgentRoutes } from "./routes/agents.js";
+import { registerAuthRoutes } from "./routes/auth.js";
 import { registerApprovalRoutes } from "./routes/approvals.js";
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerIntegrationRoutes } from "./routes/integrations.js";
 import { registerTenantRoutes } from "./routes/tenants.js";
 import { registerWorkflowRoutes } from "./routes/workflows.js";
+import { createAgentRuntime } from "./runtime.js";
 
 /**
  * Removes the authorization code and the state from a logged URL.
@@ -62,9 +64,10 @@ export function buildApp(config: AppConfig): BuiltApp {
   });
 
   const db = createAdminClient(config);
+  const runtime = createAgentRuntime(config, db);
 
   app.addHook("onClose", async () => {
-    // Supabase clients hold a fetch pool; nothing to release beyond GC.
+    await runtime.worker?.stop();
   });
 
   registerErrorHandler(app);
@@ -81,11 +84,18 @@ export function buildApp(config: AppConfig): BuiltApp {
     keyGenerator: (request) => request.ip,
   });
 
+  if (runtime.worker && config.worker.inline) {
+    void runtime.worker
+      .start()
+      .catch((error) => app.log.error({ error }, "agent worker stopped unexpectedly"));
+  }
+
   registerHealthRoutes(app, config, db);
+  registerAuthRoutes(app, config, db);
   registerTenantRoutes(app, db);
   registerIntegrationRoutes(app, config, db);
-  registerAgentRoutes(app, config, db);
-  registerApprovalRoutes(app, db);
+  registerAgentRoutes(app, config, db, runtime);
+  registerApprovalRoutes(app, db, runtime);
   registerWorkflowRoutes(app, config);
 
   return { app, db };

@@ -1,23 +1,26 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { useClerk } from "@clerk/react";
 import { navigate } from "../hooks/useHashPath";
 import { getSupabase } from "../lib/supabase";
 import { getConfig, isAuthConfigured } from "../lib/config";
+import { isClerkConfigured } from "../lib/clerk";
 import { Field } from "../components/ui";
 import { ArrowIcon } from "../components/icons";
+import { CLERK_APPEARANCE } from "../lib/appearance";
 
 const POINTS: Array<{ title: string; body: string }> = [
   {
-    title: "Your tenants, your channels",
-    body: "Every workspace, agent, connection and approval is scoped to the tenant you pick.",
+    title: "Your business, your channels",
+    body: "Every post, connection and approval stays inside the business you pick.",
   },
   {
-    title: "Credentials stay server-side",
-    body: "The browser only ever holds a session token. Platform tokens never reach the client.",
+    title: "Your password stays with Clerk",
+    body: "Mediatic never sees or stores your password. Clerk holds it, and we only get a sign-in session.",
   },
   {
-    title: "Every action is auditable",
-    body: "Runs, tool calls and approval decisions are recorded with actor, target and reason.",
+    title: "Nothing happens without you",
+    body: "Posts and budgets wait for your approval. Every action is recorded.",
   },
 ];
 
@@ -32,7 +35,7 @@ function describeSignInError(message: string): string {
   const text = message.toLowerCase();
 
   if (text.includes("fetch failed") || text.includes("network")) {
-    return "The identity provider could not be reached. Check the connection and try again.";
+    return "We could not reach the sign-in service. Check the connection and try again.";
   }
 
   if (text.includes("invalid login")) {
@@ -47,6 +50,92 @@ function describeSignInError(message: string): string {
 }
 
 export function SignIn(): JSX.Element {
+  return (
+    <div className="auth">
+      <aside className="auth__aside">
+        <div>
+          <span className="eyebrow">mediatic console</span>
+          <h1 className="hero__title" style={{ fontSize: "clamp(2rem, 3.4vw, 2.75rem)" }}>
+            Write it. Approve it. Publish it. One place.
+          </h1>
+          <div className="auth__points">
+            {POINTS.map((point) => (
+              <div className="auth__point" key={point.title}>
+                <strong>{point.title}</strong>
+                <span>{point.body}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <p className="hero__note">Everything your team does stays in one place</p>
+      </aside>
+
+      <div className="auth__form-wrap">
+        {isClerkConfigured() ? <ClerkSignIn /> : <PasswordSignIn />}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Sign-in through Clerk.
+ *
+ * Clerk draws the form, so the browser never handles a password here. The
+ * panel explains what happens next in plain words, because a sign-in screen
+ * is the first thing a new customer reads.
+ */
+function ClerkSignIn(): JSX.Element {
+  const clerk = useClerk();
+  const [busy, setBusy] = useState(false);
+
+  const open = async (): Promise<void> => {
+    setBusy(true);
+
+    try {
+      await clerk.openSignIn({
+        appearance: CLERK_APPEARANCE,
+        fallbackRedirectUrl: `${window.location.origin}${window.location.pathname}#/console/overview`,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="auth__form">
+      <div>
+        <h2 className="auth__title">Sign in to your workspace</h2>
+        <p className="muted" style={{ marginTop: "8px" }}>
+          One button, then a short form. Use the email your workspace was set up with.
+        </p>
+      </div>
+
+      <button type="button" className="btn btn--primary" onClick={() => void open()} disabled={busy}>
+        {busy ? "Opening sign in…" : "Continue to sign in"} <ArrowIcon />
+      </button>
+
+      <div className="notice notice--info">
+        <span>What happens next</span>
+        <span>
+          Clerk asks for your email and password. Once you are in, Mediatic opens your business and
+          you land on the home page, with everything your team has done waiting for you.
+        </span>
+      </div>
+
+      <button type="button" className="btn btn--ghost" onClick={() => navigate("/")}>
+        Back to the product site
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Sign-in with an email and a password.
+ *
+ * It stays for deployments that have no Clerk application yet, so the console
+ * never becomes unreachable while the identity provider is being set up.
+ */
+function PasswordSignIn(): JSX.Element {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -74,106 +163,84 @@ export function SignIn(): JSX.Element {
   };
 
   return (
-    <div className="auth">
-      <aside className="auth__aside">
-        <div>
-          <span className="eyebrow">mediatic console</span>
-          <h1 className="hero__title" style={{ fontSize: "clamp(2rem, 3.4vw, 2.75rem)" }}>
-            Operate every channel from one governed pipeline.
-          </h1>
-          <div className="auth__points">
-            {POINTS.map((point) => (
-              <div className="auth__point" key={point.title}>
-                <strong>{point.title}</strong>
-                <span>{point.body}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <p className="hero__note">API endpoint · {getConfig().apiBaseUrl}</p>
-      </aside>
-
-      <div className="auth__form-wrap">
-        <form className="auth__form" onSubmit={(event) => void submit(event)}>
-          <div>
-            <h2 className="auth__title">Sign in to your workspace</h2>
-            <p className="muted" style={{ marginTop: "8px" }}>
-              Authentication is handled by the configured identity provider. mediatic never
-              stores your password.
-            </p>
-          </div>
-
-          {!isAuthConfigured() ? (
-            <div className="notice notice--warn">
-              <span>Identity provider not configured</span>
-              <span>
-                Set the Supabase URL and anon key for this deployment to enable sign-in. The
-                public registry stays available without it.
-              </span>
-            </div>
-          ) : null}
-
-          {error ? (
-            <div className="notice notice--bad">
-              <span>Sign-in failed</span>
-              <span>{error}</span>
-            </div>
-          ) : null}
-
-          {demoAccount ? (
-            <div className="notice notice--info">
-              <span>Demo account</span>
-              <span>
-                This deployment publishes a demo operator:{" "}
-                <code className="mono">{demoAccount.email}</code> /{" "}
-                <code className="mono">{demoAccount.password}</code>
-              </span>
-              <button
-                type="button"
-                className="btn btn--ghost btn--small"
-                onClick={() => {
-                  setEmail(demoAccount.email);
-                  setPassword(demoAccount.password);
-                }}
-              >
-                Fill the demo account
-              </button>
-            </div>
-          ) : null}
-
-          <Field label="Email">
-            <input
-              type="email"
-              name="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="you@company.com"
-            />
-          </Field>
-
-          <Field label="Password">
-            <input
-              type="password"
-              name="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="••••••••••"
-            />
-          </Field>
-
-          <button type="submit" className="btn btn--primary" disabled={!isAuthConfigured() || busy}>
-            {busy ? "Signing in…" : "Sign in"} <ArrowIcon />
-          </button>
-
-          <button type="button" className="btn btn--ghost" onClick={() => navigate("/")}>
-            Back to the product site
-          </button>
-        </form>
+    <form className="auth__form" onSubmit={(event) => void submit(event)}>
+      <div>
+        <h2 className="auth__title">Sign in to your workspace</h2>
+        <p className="muted" style={{ marginTop: "8px" }}>
+          Sign-in is handled by the configured identity provider. Mediatic never stores your
+          password.
+        </p>
       </div>
-    </div>
+
+      {!isAuthConfigured() ? (
+        <div className="notice notice--warn">
+          <span>Sign-in is not ready yet</span>
+          <span>
+            This deployment has no sign-in service configured. The public site stays available
+            without it.
+          </span>
+        </div>
+      ) : null}
+
+      {error ? (
+        <div className="notice notice--bad">
+          <span>Sign-in failed</span>
+          <span>{error}</span>
+        </div>
+      ) : null}
+
+      {demoAccount ? (
+        <div className="notice notice--info">
+          <span>Demo account</span>
+          <span>
+            This deployment publishes a demo operator:{" "}
+            <code className="mono">{demoAccount.email}</code> /{" "}
+            <code className="mono">{demoAccount.password}</code>
+          </span>
+          <button
+            type="button"
+            className="btn btn--ghost btn--small"
+            onClick={() => {
+              setEmail(demoAccount.email);
+              setPassword(demoAccount.password);
+            }}
+          >
+            Fill the demo account
+          </button>
+        </div>
+      ) : null}
+
+      <Field label="Email">
+        <input
+          type="email"
+          name="email"
+          autoComplete="email"
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          placeholder="you@company.com"
+        />
+      </Field>
+
+      <Field label="Password">
+        <input
+          type="password"
+          name="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          placeholder="••••••••••"
+        />
+      </Field>
+
+      <button type="submit" className="btn btn--primary" disabled={!isAuthConfigured() || busy}>
+        {busy ? "Signing in…" : "Sign in"} <ArrowIcon />
+      </button>
+
+      <button type="button" className="btn btn--ghost" onClick={() => navigate("/")}>
+        Back to the product site
+      </button>
+    </form>
   );
 }
