@@ -6,42 +6,32 @@ const FAQ: Array<{ question: string; answer: string }> = [
   {
     question: "Do I still need to be in the ad accounts?",
     answer:
-      "Only for the decisions. You connect your accounts once, the team does the day-to-day work, and you approve anything that reaches your customers or spends your money.",
+      "Only for the decisions. You connect your accounts once, your agents do the day-to-day work, and you approve the things that reach your customers or spend your money.",
   },
   {
-    question: "Will anything change on its own?",
+    question: "Will the agents change anything on their own?",
     answer:
       "No. Connecting an account does not change a single thing in it. Every publish, campaign change and budget adjustment is either within a limit you set, or it waits for you.",
   },
   {
     question: "What does it cost?",
     answer:
-      "It is free while we build with early users. Later it is one flat monthly price per business. We never take a percentage of your media spend. Your budget goes straight from your account to the platforms.",
+      "It is free while we build with early users. Later it is one flat monthly price per business. We never take a percentage of your media spend — your budget goes straight from your account to the platforms.",
   },
   {
     question: "Do I need to talk to it like a chatbot all day?",
     answer:
-      "No. Set your goals and guardrails once. The team works in the background, and the console only asks you when there is a real decision to make.",
+      "No. Set your goals and guardrails once. The agents then work in the background, and the console only asks you when there is a real decision to make.",
   },
   {
     question: "Which platforms do you support?",
     answer:
-      "Google Ads, Meta, TikTok, LinkedIn, X, Pinterest, Reddit, Snapchat, YouTube and WhatsApp, plus a few aggregators for reach. Each channel shows exactly what it can do before you connect it.",
+      "Google Ads, Meta, TikTok, LinkedIn, Pinterest, Reddit, Snapchat, YouTube and WhatsApp, plus a few aggregators for reach. Each channel shows exactly what it can do before you connect it.",
   },
   {
-    question: "Can I change how the team behaves?",
+    question: "Can I change how an agent behaves?",
     answer:
-      "Yes. Every member has an instruction sheet you can rewrite in the console. Budget limits, tone, what to focus on. The change applies to the next run.",
-  },
-  {
-    question: "Who sees my password?",
-    answer:
-      "Your password stays with Clerk. We never see or store it. Clerk checks who you are, and we get a session token, nothing more.",
-  },
-  {
-    question: "Can I see what changed?",
-    answer:
-      "Every post and every change is recorded, with who did it and when. The approvals list shows what you approved, what you rejected and when.",
+      "Yes. Every agent has an instruction sheet you can rewrite in the console — budget limits, tone, what to focus on — and the change applies to its next run.",
   },
 ];
 
@@ -50,14 +40,14 @@ export function Pricing(): JSX.Element {
     <section className="section section--ruled" id="pricing">
       <div className="section__head reveal">
         <div>
-          <span className="eyebrow">Pricing</span>
+          <span className="eyebrow">Cost</span>
           <h2 className="section__title">
-            One price per business. Never a percentage of your ad spend.
+            One flat price per business. Never a percentage of your ad spend.
           </h2>
         </div>
         <p className="section__lede">
-          Your media budget never passes through us. Money moves from your ad account straight
-          to Meta, Google and the rest. We charge for the software that runs the work, and
+          Your media budget never passes through us: money moves from your ad account straight to
+          Meta, Google and the rest. We charge for running the layer that does the work — and
           while we build with early users, that is free.
         </p>
       </div>
@@ -75,7 +65,7 @@ export function Pricing(): JSX.Element {
           </div>
           <ul className="plan__features">
             <li>Your own ad accounts and channels</li>
-            <li>The full team, with instructions you can edit</li>
+            <li>The full agent team with editable instructions</li>
             <li>Approvals, budgets and guardrails</li>
             <li>Direct access to the people building it</li>
           </ul>
@@ -100,7 +90,7 @@ export function Pricing(): JSX.Element {
           </div>
           <ul className="plan__features">
             <li>Everything in early access</li>
-            <li>Multiple brands and teams</li>
+            <li>Multiple brands and workspaces</li>
             <li>Shared approvals and team roles</li>
             <li>Priority support</li>
           </ul>
@@ -119,7 +109,7 @@ export function Faq(): JSX.Element {
       <div className="section__head reveal">
         <div>
           <span className="eyebrow">Questions</span>
-          <h2 className="section__title">What people ask us first.</h2>
+          <h2 className="section__title">The things people ask us first.</h2>
         </div>
       </div>
 
@@ -139,7 +129,7 @@ export function CallToAction(): JSX.Element {
   return (
     <section className="cta">
       <div className="cta__inner reveal">
-        <h2 className="cta__title">Bring one campaign. Watch every step.</h2>
+        <h2 className="cta__title">Bring one campaign. Watch it travel end to end.</h2>
         <div className="row">
           <button type="button" className="btn btn--accent" onClick={() => navigate("/console/overview")}>
             Start free <ArrowIcon />
@@ -160,8 +150,8 @@ export function Footer(): JSX.Element {
         <div>
           <Logo />
           <p className="footer__blurb">
-            A team that writes, publishes, buys ads and reports back. You approve every
-            important step.
+            AI agents that run your ads: research, creative, publishing, media buying and
+            reporting, with you approving every important step.
           </p>
         </div>
         <div className="footer__col">
@@ -171,7 +161,7 @@ export function Footer(): JSX.Element {
               <a href="#how-it-works">The four steps</a>
             </li>
             <li>
-              <a href="#your-agents">What the team does</a>
+              <a href="#your-agents">What the agents do</a>
             </li>
             <li>
               <a href="#agents">Your team</a>
@@ -185,7 +175,7 @@ export function Footer(): JSX.Element {
               <a href="#integrations">What you can connect</a>
             </li>
             <li>
-              <a href="#pricing">Pricing</a>
+              <a href="#pricing">Cost</a>
             </li>
             <li>
               <a href="#faq">Questions</a>
@@ -206,7 +196,7 @@ export function Footer(): JSX.Element {
               </button>
             </li>
             <li>
-              <a href="#pricing">Pricing</a>
+              <a href="#pricing">Cost</a>
             </li>
           </ul>
         </div>

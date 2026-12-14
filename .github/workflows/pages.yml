@@ -32,12 +32,16 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # The project URL lives under /<repository>/; a custom domain such as
+      # mediatic.justusnwosu.xyz serves from the root. The variable wins when it
+      # is set, so the same workflow serves both without editing it.
       - name: Build the site
         env:
-          BASE_PATH: /${{ github.event.repository.name }}/
+          BASE_PATH: ${{ vars.PUBLIC_SITE_BASE_PATH || format('/{0}/', github.event.repository.name) }}
           VITE_API_BASE_URL: ${{ vars.PUBLIC_API_BASE_URL }}
           VITE_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.PUBLIC_CLERK_PUBLISHABLE_KEY }}
           VITE_THEME: ${{ vars.PUBLIC_THEME }}
         run: pnpm --filter @mediatic/web build
 
@@ -46,6 +50,7 @@ jobs:
           API_BASE_URL: ${{ vars.PUBLIC_API_BASE_URL }}
           SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+          CLERK_PUBLISHABLE_KEY: ${{ vars.PUBLIC_CLERK_PUBLISHABLE_KEY }}
           THEME: ${{ vars.PUBLIC_THEME }}
           DEMO_EMAIL: ${{ vars.PUBLIC_DEMO_ACCOUNT_EMAIL }}
           DEMO_PASSWORD: ${{ vars.PUBLIC_DEMO_ACCOUNT_PASSWORD }}
@@ -55,6 +60,7 @@ jobs:
             "apiBaseUrl": "${API_BASE_URL}",
             "supabaseUrl": "${SUPABASE_URL}",
             "supabaseAnonKey": "${SUPABASE_ANON_KEY}",
+            "clerkPublishableKey": "${CLERK_PUBLISHABLE_KEY}",
             "theme": "${THEME:-system}",
             "demoAccount": $([ -n "${DEMO_EMAIL}" ] && echo "{\"email\": \"${DEMO_EMAIL}\", \"password\": \"${DEMO_PASSWORD}\"}" || echo null)
           }

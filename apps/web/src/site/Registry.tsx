@@ -38,13 +38,13 @@ export function AgentRoster(): JSX.Element {
         <div>
           <span className="eyebrow">Your team</span>
           <h2 className="section__title">
-            One job each. Clear rules.
+            Specialists, not a black box with a chat window.
           </h2>
         </div>
         <p className="section__lede">
-          Each one has a single job, a clear list of what it may do, and its own instructions
-          that you can rewrite in the console. When something needs a decision, it asks you
-          instead of guessing.
+          Each agent has one job, a clear list of what it may do, and its own instructions that
+          you can rewrite in the console. When an agent needs something outside its job, it asks
+          for a decision instead of guessing.
         </p>
       </div>
 
@@ -92,7 +92,7 @@ export function IntegrationWall(): JSX.Element {
         <div>
           <span className="eyebrow">Channels</span>
           <h2 className="section__title">
-            Connect the channels you already use.
+            Connect the channels you already advertise on.
           </h2>
         </div>
         <p className="section__lede">

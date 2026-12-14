@@ -3,9 +3,9 @@ import { navigate } from "../hooks/useHashPath";
 
 const LINKS: Array<{ id: string; label: string }> = [
   { id: "how-it-works", label: "How it works" },
-  { id: "your-agents", label: "Your team" },
+  { id: "your-agents", label: "Your agents" },
   { id: "integrations", label: "Channels" },
-  { id: "pricing", label: "Pricing" },
+  { id: "pricing", label: "Cost" },
   { id: "faq", label: "Questions" },
 ];
 
