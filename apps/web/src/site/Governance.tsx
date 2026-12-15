@@ -1,4 +1,5 @@
 import { navigate } from "../hooks/useHashPath";
+import { AuthButton } from "../components/AuthButtons";
 import { ArrowIcon } from "../components/icons";
 import { Logo } from "../components/ui";
 import { useSiteText } from "./content";
@@ -91,9 +92,9 @@ export function Pricing(): JSX.Element {
             <li>Shared approvals and team roles</li>
             <li>Priority support</li>
           </ul>
-          <button type="button" className="btn" onClick={() => navigate("/console/signup")}>
+          <AuthButton mode="signup" className="btn">
             Join early access
-          </button>
+          </AuthButton>
         </article>
       </div>
     </section>
@@ -135,9 +136,9 @@ export function CallToAction(): JSX.Element {
           <button type="button" className="btn btn--accent" onClick={() => navigate("/console/overview")}>
             {text("cta.primary")} <ArrowIcon />
           </button>
-          <button type="button" className="btn" onClick={() => navigate("/console/signin")}>
+          <AuthButton mode="signin" className="btn">
             {text("cta.secondary")}
-          </button>
+          </AuthButton>
         </div>
       </div>
     </section>
@@ -186,14 +187,14 @@ export function Footer(): JSX.Element {
           <h4>Get started</h4>
           <ul>
             <li>
-              <button type="button" className="footer__link" onClick={() => navigate("/console/signup")}>
+              <AuthButton mode="signup" className="footer__link">
                 Start free
-              </button>
+              </AuthButton>
             </li>
             <li>
-              <button type="button" className="footer__link" onClick={() => navigate("/console/signin")}>
+              <AuthButton mode="signin" className="footer__link">
                 Sign in
-              </button>
+              </AuthButton>
             </li>
             <li>
               <a href="#pricing">Cost</a>

@@ -42,6 +42,7 @@ function ClerkConsole(): JSX.Element {
   const clerk = useClerkAuth();
   const [session, setSession] = useState<MediaticSession | null>(() => readStoredSession());
   const [error, setError] = useState<string | null>(null);
+  const [providerUnreachable, setProviderUnreachable] = useState(false);
 
   const renew = useCallback(async (): Promise<void> => {
     try {
@@ -78,10 +79,31 @@ function ClerkConsole(): JSX.Element {
     return () => window.clearInterval(timer);
   }, [clerk.isSignedIn, session, renew]);
 
+  useEffect(() => {
+    if (clerk.isLoaded) {
+      setProviderUnreachable(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => setProviderUnreachable(true), 10000);
+    return () => window.clearTimeout(timer);
+  }, [clerk.isLoaded]);
+
   if (!clerk.isLoaded) {
     return (
       <div className="state" style={{ paddingTop: "40vh" }}>
-        <span className="spinner" /> <span>Checking the session</span>
+        {providerUnreachable ? (
+          <>
+            <ErrorNotice message="We could not reach the sign-in service. Check the connection and try again." />
+            <button type="button" className="btn btn--primary" onClick={() => window.location.reload()}>
+              Try again
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="spinner" /> <span>Checking the session</span>
+          </>
+        )}
       </div>
     );
   }

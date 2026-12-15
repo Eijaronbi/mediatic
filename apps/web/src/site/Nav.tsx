@@ -1,4 +1,5 @@
 import { Logo } from "../components/ui";
+import { AuthButton } from "../components/AuthButtons";
 import { navigate } from "../hooks/useHashPath";
 import { useSiteText } from "./content";
 
@@ -32,12 +33,12 @@ export function Nav(): JSX.Element {
           ))}
         </nav>
         <div className="nav__actions">
-          <button type="button" className="btn btn--ghost" onClick={() => navigate("/console/signin")}>
+          <AuthButton mode="signin" className="btn btn--ghost">
             {text("nav.signIn")}
-          </button>
-          <button type="button" className="btn btn--primary" onClick={() => navigate("/console/signup")}>
+          </AuthButton>
+          <AuthButton mode="signup" className="btn btn--primary">
             {text("nav.start")}
-          </button>
+          </AuthButton>
         </div>
       </div>
     </header>

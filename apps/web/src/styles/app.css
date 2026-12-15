@@ -723,3 +723,25 @@
   letter-spacing: 0.08em;
   color: var(--ink-faint);
 }
+
+.auth-action {
+  position: relative;
+  display: inline-flex;
+}
+
+.auth-action__problem {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: 260px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--accent);
+  background: var(--paper);
+  box-shadow: 0 12px 30px rgb(22 19 15 / 12%);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+}

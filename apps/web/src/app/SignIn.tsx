@@ -1,13 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { useClerk } from "@clerk/react";
 import { navigate } from "../hooks/useHashPath";
 import { getSupabase } from "../lib/supabase";
 import { isAuthConfigured } from "../lib/config";
 import { isClerkConfigured } from "../lib/clerk";
+import { useClerkAuthActions } from "../lib/auth-actions";
 import { Field } from "../components/ui";
 import { ArrowIcon } from "../components/icons";
-import { CLERK_APPEARANCE } from "../lib/appearance";
 
 const POINTS: Array<{ title: string; body: string }> = [
   {
@@ -85,21 +84,11 @@ export function SignIn(): JSX.Element {
  * is the first thing a new customer reads.
  */
 function ClerkSignIn(): JSX.Element {
-  const clerk = useClerk();
-  const [busy, setBusy] = useState(false);
+  const { open, pending, problem } = useClerkAuthActions();
 
-  const open = async (): Promise<void> => {
-    setBusy(true);
-
-    try {
-      await clerk.openSignIn({
-        appearance: CLERK_APPEARANCE,
-        fallbackRedirectUrl: `${window.location.origin}${window.location.pathname}#/console/overview`,
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
+  useEffect(() => {
+    open("signin");
+  }, [open]);
 
   return (
     <div className="auth__form">
@@ -110,8 +99,15 @@ function ClerkSignIn(): JSX.Element {
         </p>
       </div>
 
-      <button type="button" className="btn btn--primary" onClick={() => void open()} disabled={busy}>
-        {busy ? "Opening sign in…" : "Continue to sign in"} <ArrowIcon />
+      {problem ? (
+        <div className="notice notice--bad">
+          <span>Sign-in did not open</span>
+          <span>{problem}</span>
+        </div>
+      ) : null}
+
+      <button type="button" className="btn btn--primary" onClick={() => open("signin")} disabled={pending !== null}>
+        {pending ? "Opening sign in…" : "Open sign in"} <ArrowIcon />
       </button>
 
       <div className="notice notice--info">
