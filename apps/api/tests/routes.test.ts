@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { describe, expect, it } from "vitest";
 import { UnauthenticatedError } from "@mediatic/shared";
 import type { SupabaseAdminClient, SupabaseUserClient } from "@mediatic/database";
+import type { AppConfig } from "@mediatic/config";
 import { registerErrorHandler } from "../src/plugins/errorHandler.js";
 import { registerTenantRoutes } from "../src/routes/tenants.js";
 import { registerApprovalRoutes } from "../src/routes/approvals.js";
@@ -29,10 +30,16 @@ function buildApp(db: FakeDb, user: { id: string; email: string } | null): Fasti
 
   const runtime = { worker: null } as unknown as AgentRuntime;
 
-  registerTenantRoutes(app, db as unknown as SupabaseAdminClient);
+  registerTenantRoutes(app, testConfig(), db as unknown as SupabaseAdminClient);
   registerApprovalRoutes(app, db as unknown as SupabaseAdminClient, runtime);
 
   return app;
+}
+
+function testConfig(): AppConfig {
+  return {
+    site: { adminEmails: ["owner@example.com"], connectorProviders: ["meta"], connectorChannels: ["facebook", "instagram"] },
+  } as unknown as AppConfig;
 }
 
 function seed(): FakeDb {
@@ -99,6 +106,22 @@ describe("tenant routes", () => {
     expect(response.statusCode).toBe(200);
     expect(response.json().tenants).toHaveLength(1);
     expect(response.json().tenants[0].id).toBe(TENANT_ID);
+  });
+
+  it("marks the site owner on the signed-in profile", async () => {
+    const app = buildApp(seed(), { id: USER_ID, email: "owner@example.com" });
+    const response = await app.inject({ method: "GET", url: "/v1/me" });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().isSiteAdmin).toBe(true);
+  });
+
+  it("does not mark other signed-in people as the site owner", async () => {
+    const app = buildApp(seed(), { id: OTHER_USER_ID, email: "other@example.com" });
+    const response = await app.inject({ method: "GET", url: "/v1/me" });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().isSiteAdmin).toBe(false);
   });
 
   it("returns only the spaces inside the tenant that was asked for", async () => {

@@ -1,6 +1,5 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { AppError } from "@mediatic/shared";
 import { assertCanManageIntegrations, resolveMembership } from "@mediatic/database";
 import {
   CredentialStore,
@@ -16,6 +15,8 @@ import {
 } from "@mediatic/integrations";
 import type { SupabaseAdminClient } from "@mediatic/database";
 import { authenticateIfPresent, requireUser } from "../lib/auth.js";
+import { isSiteAdmin, offeredChannels, readAllowlist } from "../lib/site.js";
+import { requireWorkspaceId } from "../lib/tenancy.js";
 import type { AppConfig } from "@mediatic/config";
 
 const tenantParams = z.object({ tenantId: z.string().uuid() });
@@ -107,7 +108,20 @@ export function registerIntegrationRoutes(
 
   app.get("/v1/integrations/catalog", async (request) => {
     const user = await authenticateIfPresent(request, config);
-    const providers = registry.catalog();
+    const allowlist = await readAllowlist(db, config);
+    const allowed = new Set(allowlist.providers);
+    const isAdmin = user ? isSiteAdmin(user.email, config) : false;
+
+    const providers = registry
+      .catalog()
+      .filter((provider) => isAdmin || allowed.has(provider.provider))
+      .filter((provider) => {
+        if (isAdmin) return true;
+        const channels = offeredChannels(allowlist).filter(
+          (channel) => channel.provider === provider.provider,
+        );
+        return channels.length > 0;
+      });
 
     return {
       providers: user
@@ -151,6 +165,19 @@ export function registerIntegrationRoutes(
     const membership = await resolveMembership(user.client, tenantId, user.id);
     assertCanManageIntegrations(membership.role);
 
+    const allowlist = await readAllowlist(db, config);
+    const isAdmin = isSiteAdmin(user.email, config);
+
+    if (!isAdmin && !allowlist.providers.includes(input.provider)) {
+      reply.status(403).send({
+        error: {
+          code: "FORBIDDEN",
+          message: "That channel is not available yet. Ask the site owner to switch it on.",
+        },
+      });
+      return;
+    }
+
     const entry = registry.byProvider(input.provider);
     if (!entry) {
       reply.status(404).send({
@@ -188,7 +215,7 @@ export function registerIntegrationRoutes(
         return;
       }
 
-      const workspaceId = await resolveWorkspaceId(db, tenantId);
+      const workspaceId = await requireWorkspaceId(db, tenantId);
 
       const connection = await store.createPendingConnection({
         tenantId,
@@ -227,7 +254,7 @@ export function registerIntegrationRoutes(
     const state = randomState();
     const pkce = oauth.pkce ? createPkcePair() : null;
     const redirectUri = `${config.oauth.redirectBaseUrl}/v1/integrations/oauth/callback`;
-    const workspaceId = await resolveWorkspaceId(db, tenantId);
+    const workspaceId = await requireWorkspaceId(db, tenantId);
 
     const connection = await store.createPendingConnection({
       tenantId,
@@ -517,24 +544,6 @@ function consoleIntegrationsUrl(config: AppConfig): string {
   return new URL("/#/console/integrations", config.http.webBaseUrl).toString();
 }
 
-async function resolveWorkspaceId(
-  db: SupabaseAdminClient,
-  tenantId: string,
-): Promise<string> {
-  const { data, error } = await db
-    .from("workspaces")
-    .select("id")
-    .eq("tenant_id", tenantId)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) throw error;
-  if (!data?.id) {
-    throw new AppError("CONFLICT", "The tenant has no workspace to connect a channel to");
-  }
-  return data.id;
-}
 
 /**
  * Reads the provider's own account identity out of a verification response.

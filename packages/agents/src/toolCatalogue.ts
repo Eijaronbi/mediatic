@@ -128,9 +128,118 @@ export const SUBMIT_CONTENT_SCHEMA: Record<string, unknown> = {
       items: { type: "string" },
       description: "Platforms the content is written for, for example meta, linkedin",
     },
+    content_format: {
+      type: "string",
+      enum: ["post", "carousel", "story", "reel", "video", "image", "ad", "email", "script"],
+      description: "The shape the content takes",
+    },
+    media_asset_ids: {
+      type: "array",
+      items: { type: "string" },
+      description: "The finished images or videos that belong with this content",
+    },
   },
   required: ["title", "body", "objective"],
 };
+
+export const RENDER_IMAGE_TOOL = "mediatic.render_image";
+export const RENDER_IMAGE_MODEL_NAME = "mediatic__render_image";
+export const RENDER_VIDEO_TOOL = "mediatic.render_video";
+export const RENDER_VIDEO_MODEL_NAME = "mediatic__render_video";
+export const CAPTURE_SITE_TOOL = "mediatic.capture_site";
+export const CAPTURE_SITE_MODEL_NAME = "mediatic__capture_site";
+
+export type MediaToolKind = "image" | "video" | "capture";
+
+export interface MediaTool {
+  tool: string;
+  modelName: string;
+  kind: MediaToolKind;
+  description: string;
+  inputSchema: Record<string, unknown>;
+}
+
+const MEDIA_TOOLS: Record<string, MediaTool> = {
+  render_image: {
+    tool: RENDER_IMAGE_TOOL,
+    modelName: RENDER_IMAGE_MODEL_NAME,
+    kind: "image",
+    description:
+      "Produce an image for a brief. Describe the picture in full: the subject, the setting, the light, the colours and any words that must appear.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        brief: { type: "string", description: "The full description of the picture to produce" },
+        title: { type: "string", description: "A short name for the image" },
+        format: { type: "string", description: "The channel format, for example square or portrait" },
+        aspectRatio: { type: "string", description: "The shape, for example 1:1 or 9:16" },
+      },
+      required: ["brief"],
+    },
+  },
+  render_video: {
+    tool: RENDER_VIDEO_TOOL,
+    modelName: RENDER_VIDEO_MODEL_NAME,
+    kind: "video",
+    description:
+      "Produce a short video for a brief. Describe the scenes, the order they appear in, the words on screen and how long the video should be.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        brief: { type: "string", description: "The full description of the video to produce" },
+        title: { type: "string", description: "A short name for the video" },
+        format: { type: "string", description: "The channel format, for example reel or story" },
+        aspectRatio: { type: "string", description: "The shape, for example 9:16 or 16:9" },
+      },
+      required: ["brief"],
+    },
+  },
+  capture_site: {
+    tool: CAPTURE_SITE_TOOL,
+    modelName: CAPTURE_SITE_MODEL_NAME,
+    kind: "capture",
+    description:
+      "Take a picture of a website, so the work can follow what the business actually looks like.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        siteUrl: { type: "string", description: "The address of the website to capture" },
+        brief: { type: "string", description: "What the picture should be used for" },
+        title: { type: "string", description: "A short name for the picture" },
+        aspectRatio: { type: "string", description: "The shape, for example 16:9 or 9:16" },
+      },
+      required: ["siteUrl", "brief"],
+    },
+  },
+};
+
+/**
+ * The media tools an agent may use.
+ *
+ * These are internal tools, not platform endpoints: they ask the media worker
+ * for an asset rather than calling a social network. They are listed on the
+ * agent spec so a role only gets the ones that fit its job.
+ */
+export function mediaToolsFor(spec: AgentSpec): MediaTool[] {
+  const requested = spec.mediaTools ?? [];
+  return requested
+    .map((name) => MEDIA_TOOLS[name])
+    .filter((tool): tool is MediaTool => Boolean(tool));
+}
+
+/** The model-facing definitions of the media tools an agent may use. */
+export function mediaToolDefinitions(spec: AgentSpec): LlmToolDefinition[] {
+  return mediaToolsFor(spec).map((tool) => ({
+    name: tool.modelName,
+    description: tool.description,
+    inputSchema: tool.inputSchema,
+  }));
+}
+
+/** Finds the media tool a model called. */
+export function findMediaTool(tools: MediaTool[], name: string): MediaTool | undefined {
+  return tools.find((tool) => tool.modelName === name || tool.tool === name);
+}
 
 /** The tool definition for the internal content submission tool. */
 export function submitContentToolDefinition(): LlmToolDefinition {

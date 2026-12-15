@@ -6,23 +6,12 @@ import { assertCanManageIntegrations, recordAudit, resolveMembership } from "@me
 import { newId } from "@mediatic/shared";
 import { requireUser } from "../lib/auth.js";
 import { agentRunsTotal } from "../lib/metrics.js";
+import { resolveWorkspaceId } from "../lib/tenancy.js";
 import type { AppConfig } from "@mediatic/config";
 import type { SupabaseAdminClient } from "@mediatic/database";
 import type { AgentSpec } from "@mediatic/agents";
 import type { AgentRuntime } from "../runtime.js";
 
-async function resolveWorkspaceId(db: SupabaseAdminClient, tenantId: string): Promise<string | null> {
-  const { data, error } = await db
-    .from("workspaces")
-    .select("id")
-    .eq("tenant_id", tenantId)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) throw error;
-  return data?.id ?? null;
-}
 
 async function resolveAgentId(
   db: SupabaseAdminClient,

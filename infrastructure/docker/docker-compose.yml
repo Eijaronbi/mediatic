@@ -179,8 +179,11 @@ services:
       WORKER_INLINE: "false"
       CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:-}
       CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:-}
+      MEDIA_STORAGE_DIR: /data/mediatic-media
     ports:
       - "${API_PORT:-4000}:4000"
+    volumes:
+      - media-data:/data/mediatic-media
     depends_on:
       postgres:
         condition: service_healthy
@@ -222,6 +225,32 @@ services:
       postgrest:
         condition: service_started
       supabase-local:
+        condition: service_started
+
+  # Makes the images, videos and files. It runs on its own because rendering
+  # needs a browser, a renderer and memory, and none of that belongs in the
+  # API process. The API and this service share the media folder.
+  media-worker:
+    build:
+      context: ../..
+      dockerfile: infrastructure/deployment/Dockerfile.media-worker
+    container_name: mediatic-media-worker
+    restart: unless-stopped
+    env_file:
+      - ../../.env
+    environment:
+      NODE_ENV: production
+      APP_ENV: development
+      API_BASE_URL: http://api:4000
+      MEDIA_WORKER_PORT: "4100"
+      MEDIA_STORAGE_DIR: /data/mediatic-media
+      MEDIATIC_SERVICE_TOKEN: ${MEDIATIC_SERVICE_TOKEN:-}
+    ports:
+      - "${MEDIA_WORKER_PORT:-4100}:4100"
+    volumes:
+      - media-data:/data/mediatic-media
+    depends_on:
+      api:
         condition: service_started
 
   web:
@@ -315,6 +344,7 @@ services:
       - prometheus
 
 volumes:
+  media-data:
   postgres-data:
   redis-data:
   n8n-data:

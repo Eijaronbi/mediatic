@@ -19,6 +19,14 @@ export interface AgentSpec {
    * the right procedure instead of a vague instruction.
    */
   skills: string[];
+  /**
+   * Internal media tools this role may use.
+   *
+   * They ask the media worker for an image, a video or a picture of a
+   * website. A role only gets the ones that fit its job: the content writer
+   * writes copy, the creative generator makes the pictures and the video.
+   */
+  mediaTools?: string[];
   requiresApproval: boolean;
   defaultPolicy: ToolPolicy;
   /** Agent kind is implemented only after the foundation is verified. */
@@ -95,6 +103,7 @@ export const AGENT_SPECS: AgentSpec[] = [
     tools: [],
     approvalTools: ["render_image", "render_video"],
     skills: ["nano-banana", "canvas-design", "banner-design", "video", "mediatic-content-creation"],
+    mediaTools: ["render_image", "render_video", "capture_site"],
     requiresApproval: true,
     defaultPolicy: { ...DEFAULT_TOOL_POLICY },
     implementationStatus: "foundation",

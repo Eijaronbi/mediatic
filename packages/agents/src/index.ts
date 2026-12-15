@@ -5,6 +5,7 @@ export * from "./planner.js";
 export * from "./toolCatalogue.js";
 export * from "./model.js";
 export * from "./runner.js";
+export * from "./pipeline.js";
 export * from "./worker.js";
 export * from "./llm/types.js";
 export * from "./llm/catalog.js";

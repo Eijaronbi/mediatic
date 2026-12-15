@@ -164,6 +164,47 @@ const baseSchema = z.object({
       (value) => value === "" || /^https?:\/\/.+/i.test(value),
       "OAUTH_REDIRECT_BASE_URL must be an http(s) URL",
     ),
+
+  /**
+   * Email addresses that may use the site owner tools.
+   *
+   * The list is the admin identity of the deployment. It is compared against
+   * the signed-in email on the server, so the browser never decides who is an
+   * administrator.
+   */
+  SITE_ADMIN_EMAILS: csv,
+  /**
+   * Channels offered to customers until the site owner changes them.
+   *
+   * The database is the source of truth; these values are the fallback for a
+   * deployment that has not written its own offer yet.
+   */
+  SITE_CONNECTOR_PROVIDERS: z.string().default("meta"),
+  SITE_CONNECTOR_CHANNELS: z.string().default("facebook,instagram"),
+  /**
+   * Shared secret the media worker uses to report finished renders.
+   */
+  MEDIATIC_SERVICE_TOKEN: z.string().default(""),
+  /** Directory that holds uploaded and rendered media files. */
+  MEDIA_STORAGE_DIR: z.string().default("/data/mediatic-media"),
+  /**
+   * Command the media worker runs to render an asset.
+   *
+   * The placeholders are replaced with the render arguments, in order:
+   * project directory, composition, output file, brief file. The command is
+   * run without a shell, so it must be an executable with its flags.
+   */
+  MEDIA_RENDER_COMMAND: z.string().default(""),
+  /** Directory that holds the Remotion project used to render assets. */
+  MEDIA_RENDER_PROJECT_DIR: z.string().default(""),
+  /** How long a single render may take before the worker gives up. */
+  MEDIA_RENDER_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(1_800_000).default(300_000),
+  /** How often the media worker looks for queued jobs. */
+  MEDIA_WORKER_POLL_INTERVAL_MS: z.coerce.number().int().min(500).max(60_000).default(3_000),
+  /** Whether the media worker may capture screenshots of websites. */
+  MEDIA_CAPTURE_ENABLED: booleanish.default(true),
+  /** Largest upload the API accepts, in bytes. */
+  MEDIA_MAX_UPLOAD_BYTES: z.coerce.number().int().min(1_024).max(2_147_483_647).default(262_144_000),
 });
 
 export type RawEnv = z.infer<typeof baseSchema>;
@@ -227,6 +268,31 @@ export interface AppConfig {
     overrides: Record<string, OAuthEndpointOverride>;
     /** Public API origin used to derive the OAuth redirect URI. */
     redirectBaseUrl: string;
+  };
+  site: {
+    /** Email addresses allowed to use the site owner tools. */
+    adminEmails: string[];
+    /** Channels offered to customers until the site owner changes them. */
+    connectorProviders: string[];
+    connectorChannels: string[];
+  };
+  media: {
+    /** Shared secret the media worker reports renders with. */
+    serviceToken: string;
+    /** Directory that holds uploaded and rendered media files. */
+    storageDir: string;
+    /** Command that renders an asset, empty when no renderer is configured. */
+    renderCommand: string;
+    /** Directory that holds the Remotion project used to render assets. */
+    renderProjectDir: string;
+    /** How long a single render may take. */
+    renderTimeoutMs: number;
+    /** How often the media worker looks for queued jobs. */
+    workerPollIntervalMs: number;
+    /** Whether the media worker may capture screenshots of websites. */
+    captureEnabled: boolean;
+    /** Largest upload the API accepts, in bytes. */
+    maxUploadBytes: number;
   };
 }
 
@@ -512,7 +578,30 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       overrides: parseOAuthOverrides(raw.OAUTH_ENDPOINT_OVERRIDES),
       redirectBaseUrl: stripTrailingSlash(raw.OAUTH_REDIRECT_BASE_URL || raw.API_BASE_URL),
     },
+    site: {
+      adminEmails: raw.SITE_ADMIN_EMAILS.map((email) => email.toLowerCase()),
+      connectorProviders: splitCsv(raw.SITE_CONNECTOR_PROVIDERS),
+      connectorChannels: splitCsv(raw.SITE_CONNECTOR_CHANNELS),
+    },
+    media: {
+      serviceToken: raw.MEDIATIC_SERVICE_TOKEN,
+      storageDir: raw.MEDIA_STORAGE_DIR,
+      renderCommand: raw.MEDIA_RENDER_COMMAND,
+      renderProjectDir: raw.MEDIA_RENDER_PROJECT_DIR,
+      renderTimeoutMs: raw.MEDIA_RENDER_TIMEOUT_MS,
+      workerPollIntervalMs: raw.MEDIA_WORKER_POLL_INTERVAL_MS,
+      captureEnabled: raw.MEDIA_CAPTURE_ENABLED,
+      maxUploadBytes: raw.MEDIA_MAX_UPLOAD_BYTES,
+    },
   };
+}
+
+/** Splits a comma separated list into trimmed, non-empty entries. */
+function splitCsv(value: string): string[] {
+  return value
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
 }
 
 /** Removes trailing slashes so a joined path never doubles them. */

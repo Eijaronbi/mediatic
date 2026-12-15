@@ -16,6 +16,13 @@ grant usage, select on all sequences in schema public
 grant execute on all functions in schema public
   to authenticated, service_role;
 
+-- The website copy and the channel offer are public by design: the site
+-- reads them without a session, and only the service role may change them.
+grant select on public.site_content, public.site_settings
+  to anon, authenticated, service_role;
+grant insert, update, delete on public.site_content, public.site_settings
+  to service_role;
+
 -- Provider credentials never reach the browser. The tenant role keeps the
 -- descriptive columns of a connection; the token columns stay with the
 -- service role, which is the only role the API uses.
@@ -42,6 +49,12 @@ grant select (
 ) on public.integration_connections to authenticated;
 
 grant select, insert, update, delete on public.integration_connections to service_role;
+
+grant select, insert, update on public.automation_runs to authenticated;
+grant select, insert, update on public.automation_runs to service_role;
+
+grant select, insert, update on public.site_content to authenticated;
+grant select on public.site_content to anon;
 
 alter default privileges in schema public
   grant select, insert, update, delete on tables to authenticated, service_role;

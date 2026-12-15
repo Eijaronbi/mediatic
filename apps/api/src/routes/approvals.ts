@@ -6,6 +6,8 @@ import { recordAudit } from "@mediatic/database";
 import { requireUser } from "../lib/auth.js";
 import type { SupabaseAdminClient } from "@mediatic/database";
 import type { AgentRuntime } from "../runtime.js";
+import { PipelineOrchestrator, type PipelineInput, type PipelineState } from "@mediatic/agents";
+import type { AppConfig } from "@mediatic/config";
 
 interface ApprovalRow {
   id: string;
@@ -20,7 +22,11 @@ export function registerApprovalRoutes(
   app: FastifyInstance,
   db: SupabaseAdminClient,
   runtime: AgentRuntime,
+  config?: AppConfig,
 ): void {
+  const orchestrator = config
+    ? new PipelineOrchestrator({ config, db, runner: runtime.runner })
+    : null;
   const tenantParams = z.object({ tenantId: z.string().uuid() });
   const approvalParams = z.object({ tenantId: z.string().uuid(), approvalId: z.string().uuid() });
 
@@ -98,6 +104,8 @@ export function registerApprovalRoutes(
 
     runtime.worker?.notify();
 
+    await continuePipeline(db, orchestrator, tenantId, approval);
+
     return { approval: data };
   });
 }
@@ -151,4 +159,84 @@ async function applyDecision(
 
     if (error) throw error;
   }
+}
+
+/**
+ * Carries a pipeline on once the last decision is made.
+ *
+ * A pipeline that stopped for the owner's review keeps its state. When the
+ * owner decides on the last thing it was waiting for, the pipeline picks up
+ * where it left off instead of starting again.
+ */
+async function continuePipeline(
+  db: SupabaseAdminClient,
+  orchestrator: PipelineOrchestrator | null,
+  tenantId: string,
+  approval: ApprovalRow,
+): Promise<void> {
+  if (!orchestrator || !approval.requested_by_run_id) return;
+
+  const pipeline = await pipelineWaitingOn(db, tenantId, approval.requested_by_run_id);
+  if (!pipeline) return;
+
+  const next = await orchestrator.runAds(
+    tenantId,
+    pipeline.workspaceId,
+    pipeline.input,
+    pipeline.state,
+  );
+
+  await db
+    .from("automation_runs")
+    .update({ status: next.status, output: next, updated_at: new Date().toISOString() })
+    .eq("id", pipeline.id);
+}
+
+/**
+ * Reads the pipeline that is waiting for a decision.
+ *
+ * A pipeline is only continued when the decision belongs to one of its own
+ * stages, so a decision on something else never moves a campaign forward.
+ */
+async function pipelineWaitingOn(
+  db: SupabaseAdminClient,
+  tenantId: string,
+  runId: string,
+): Promise<{ id: string; workspaceId: string; state: PipelineState; input: PipelineInput } | null> {
+  const { data: candidates } = await db
+    .from("automation_runs")
+    .select("id, workspace_id, input, output")
+    .eq("tenant_id", tenantId)
+    .eq("kind", "ads")
+    .eq("status", "waiting_for_owner");
+
+  for (const candidate of candidates ?? []) {
+    const state = candidate.output as PipelineState | null;
+    const stages = state?.stages ?? [];
+    if (!stages.some((stage) => stage.runId === runId)) continue;
+
+    const workspaceId = candidate.workspace_id as string | null;
+    if (!workspaceId) continue;
+
+    const raw = (candidate.input ?? {}) as {
+      objective?: string;
+      brief?: string;
+      budgetCap?: number;
+      channels?: string;
+    };
+
+    return {
+      id: candidate.id as string,
+      workspaceId,
+      state: state as PipelineState,
+      input: {
+        brief: raw.brief ?? "",
+        objective: raw.objective ?? "awareness",
+        ...(raw.budgetCap !== undefined ? { budgetCap: raw.budgetCap } : {}),
+        ...(raw.channels ? { channels: raw.channels } : {}),
+      },
+    };
+  }
+
+  return null;
 }

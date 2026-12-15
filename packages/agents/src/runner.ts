@@ -9,13 +9,18 @@ import { Planner, type PlannerLike } from "./planner.js";
 import { resolveRunnableModel } from "./model.js";
 import { evaluatePolicy, extractRequestedSpend } from "./guards.js";
 import {
+  findMediaTool,
   findResolvedTool,
   fromModelToolName,
+  mediaToolDefinitions,
+  mediaToolsFor,
   policyToolForEndpoint,
   resolveAgentTools,
   SUBMIT_CONTENT_MODEL_NAME,
   SUBMIT_CONTENT_TOOL,
   submitContentToolDefinition,
+  type MediaTool,
+  type MediaToolKind,
   type ResolvedTool,
 } from "./toolCatalogue.js";
 
@@ -203,6 +208,7 @@ export class AgentRunner {
 
     const producesContent = spec.kind === "copywriter";
     if (producesContent) definitions.push(submitContentToolDefinition());
+    definitions.push(...mediaToolDefinitions(spec));
 
     const systemPrompt = agent.instructions?.trim() || spec.systemPrompt;
     const userPrompt = buildUserPrompt(run.input);
@@ -229,9 +235,17 @@ export class AgentRunner {
     const entries: PlanEntry[] = [];
     const ready: Array<{ tool: string; arguments: Record<string, unknown>; policyTool: string }> = [];
 
+    const mediaTools = mediaToolsFor(spec);
+
     for (const call of plan.toolCalls) {
       if (call.tool === SUBMIT_CONTENT_MODEL_NAME || call.tool === SUBMIT_CONTENT_TOOL) {
         await this.submitContent(run, agent, call.arguments, entries);
+        continue;
+      }
+
+      const mediaTool = findMediaTool(mediaTools, call.tool);
+      if (mediaTool) {
+        await this.requestMedia(run, agent, spec, mediaTool, call.arguments, entries);
         continue;
       }
 
@@ -352,8 +366,44 @@ export class AgentRunner {
     }));
 
     const approved = calls.filter((call) => call.status === "approved");
+    const mediaTools = mediaToolsFor(spec);
+    const mediaApproved = approved.filter((call) => findMediaTool(mediaTools, call.tool_name));
 
-    if (approved.length > 0) {
+    for (const call of mediaApproved) {
+      const tool = findMediaTool(mediaTools, call.tool_name);
+      if (!tool) continue;
+
+      try {
+        const { jobId } = await this.createMediaJob(
+          run,
+          tool.kind,
+          (call.arguments ?? {}) as Record<string, unknown>,
+        );
+        await this.db
+          .from("tool_calls")
+          .update({ status: "executed", result: { renderJobId: jobId } })
+          .eq("id", call.id);
+
+        const entry = entries.find((candidate) => candidate.toolCallId === call.id);
+        if (entry) entry.status = "executed";
+      } catch (cause) {
+        const message = cause instanceof Error ? cause.message : String(cause);
+        await this.db
+          .from("tool_calls")
+          .update({ status: "failed", error_message: message })
+          .eq("id", call.id);
+
+        const entry = entries.find((candidate) => candidate.toolCallId === call.id);
+        if (entry) {
+          entry.status = "failed";
+          entry.error = message;
+        }
+      }
+    }
+
+    const platformApproved = approved.filter((call) => !findMediaTool(mediaTools, call.tool_name));
+
+    if (platformApproved.length > 0) {
       const counters = await this.guardrailCounters(run.tenant_id);
       const results = await this.executor.executeTools({
         tenantId: run.tenant_id,
@@ -361,7 +411,7 @@ export class AgentRunner {
         agentKey: spec.key,
         runId: run.id,
         policy,
-        invocations: approved.map((call) => ({
+        invocations: platformApproved.map((call) => ({
           tool: call.tool_name,
           arguments: (call.arguments ?? {}) as Record<string, unknown>,
           policyTool: policyToolForEndpoint(this.registry, spec, call.tool_name) ?? call.tool_name,
@@ -496,8 +546,16 @@ export class AgentRunner {
     const platforms = Array.isArray(args.platforms)
       ? args.platforms.filter((platform): platform is string => typeof platform === "string")
       : [];
+    const contentFormat = typeof args.content_format === "string" ? args.content_format.trim() : "";
+    const mediaAssetIds = Array.isArray(args.media_asset_ids)
+      ? args.media_asset_ids.filter((id): id is string => typeof id === "string")
+      : [];
     const needsReview = agent.requires_approval;
     const contentItemId = newId();
+
+    const metadata: Record<string, unknown> = { agentKey: agent.key };
+    if (contentFormat) metadata.content_format = contentFormat;
+    if (mediaAssetIds.length > 0) metadata.media_asset_ids = mediaAssetIds;
 
     const { error } = await this.db.from("content_items").insert({
       id: contentItemId,
@@ -509,7 +567,7 @@ export class AgentRunner {
       status: needsReview ? "in_review" : "draft",
       platforms,
       generated_by_run_id: run.id,
-      metadata: { agentKey: agent.key },
+      metadata,
     });
 
     if (error) {
@@ -536,6 +594,8 @@ export class AgentRunner {
           title,
           objective,
           platforms,
+          ...(contentFormat ? { contentFormat } : {}),
+          ...(mediaAssetIds.length > 0 ? { mediaAssetIds } : {}),
           agentKey: agent.key,
         },
       });
@@ -546,6 +606,158 @@ export class AgentRunner {
       status: "executed",
       contentItemId,
     });
+  }
+
+  /**
+   * Handles a request for an image, a video or a picture of a website.
+   *
+   * A role that must check with the owner first raises an approval and waits;
+   * the job is only queued once the owner says yes. A role that may act on its
+   * own queues the job straight away.
+   */
+  private async requestMedia(
+    run: AgentRunRow,
+    agent: AgentRow,
+    spec: AgentSpec,
+    tool: MediaTool,
+    args: Record<string, unknown>,
+    entries: PlanEntry[],
+  ): Promise<void> {
+    const needsReview = agent.requires_approval || spec.requiresApproval;
+
+    if (needsReview) {
+      const toolCallId = await this.insertToolCall(run, tool.tool, "mediatic", args, "proposed");
+      await this.insertApproval(run, {
+        kind: "media",
+        subjectType: "tool_call",
+        subjectId: toolCallId,
+        payload: {
+          tool: tool.tool,
+          mediaKind: tool.kind,
+          arguments: args,
+          agentKey: spec.key,
+          model: agent.model,
+          summary: tool.description,
+        },
+      });
+
+      entries.push({
+        toolCallId,
+        tool: tool.tool,
+        provider: "mediatic",
+        status: "proposed",
+        arguments: args,
+      });
+      return;
+    }
+
+    const toolCallId = await this.insertToolCall(run, tool.tool, "mediatic", args, "proposed");
+
+    try {
+      const { jobId } = await this.createMediaJob(run, tool.kind, args);
+      await this.db
+        .from("tool_calls")
+        .update({ status: "executed", result: { renderJobId: jobId } })
+        .eq("id", toolCallId);
+
+      entries.push({
+        toolCallId,
+        tool: tool.tool,
+        provider: "mediatic",
+        status: "executed",
+        arguments: args,
+      });
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : String(cause);
+      await this.db
+        .from("tool_calls")
+        .update({ status: "failed", error_message: message })
+        .eq("id", toolCallId);
+
+      entries.push({
+        toolCallId,
+        tool: tool.tool,
+        provider: "mediatic",
+        status: "failed",
+        arguments: args,
+        error: message,
+      });
+    }
+  }
+
+  /**
+   * Queues a render job with the media service.
+   *
+   * The job is linked to the content this run produced, so the finished asset
+   * lands on the right piece of content when the render ends.
+   */
+  private async createMediaJob(
+    run: AgentRunRow,
+    kind: MediaToolKind,
+    args: Record<string, unknown>,
+  ): Promise<{ jobId: string }> {
+    const brief = typeof args.brief === "string" ? args.brief.trim() : "";
+    if (!brief) throw new Error("That request has no description, so there is nothing to make");
+
+    const payload: Record<string, unknown> = {
+      tenantId: run.tenant_id,
+      kind,
+      brief,
+      requestedByRunId: run.id,
+    };
+
+    if (typeof args.title === "string") payload.title = args.title.slice(0, 200);
+    if (typeof args.format === "string") payload.format = args.format.slice(0, 60);
+    if (typeof args.aspectRatio === "string") payload.aspectRatio = args.aspectRatio.slice(0, 20);
+    if (typeof args.siteUrl === "string" && args.siteUrl.trim()) {
+      payload.siteUrl = args.siteUrl.trim();
+    }
+
+    const response = await fetch(`${this.apiBaseUrl()}/v1/internal/media/render-jobs`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${this.config.media.serviceToken}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`The media service did not accept the job (status ${response.status})`);
+    }
+
+    const body = (await response.json()) as { job?: { id?: string } };
+    const jobId = body.job?.id;
+    if (!jobId) throw new Error("The media service did not return a job");
+
+    await this.linkJobToRunContent(run, jobId);
+    return { jobId };
+  }
+
+  /** Adds a render job to the content this run produced. */
+  private async linkJobToRunContent(run: AgentRunRow, jobId: string): Promise<void> {
+    const { data: items } = await this.db
+      .from("content_items")
+      .select("id, metadata")
+      .eq("tenant_id", run.tenant_id)
+      .eq("generated_by_run_id", run.id);
+
+    for (const item of items ?? []) {
+      const metadata = (item.metadata ?? {}) as Record<string, unknown>;
+      const existing = Array.isArray(metadata.media_render_job_ids)
+        ? (metadata.media_render_job_ids as string[])
+        : [];
+      const merged = Array.from(new Set([...existing, jobId]));
+
+      await this.db
+        .from("content_items")
+        .update({ metadata: { ...metadata, media_render_job_ids: merged } })
+        .eq("id", item.id);
+    }
+  }
+
+  private apiBaseUrl(): string {
+    return this.config.http.apiBaseUrl.replace(/\/+$/, "");
   }
 
   /** The tools an agent may call, limited to the tenant's connected platforms. */
@@ -683,7 +895,7 @@ export class AgentRunner {
   private async insertApproval(
     run: AgentRunRow,
     approval: {
-      kind: "content" | "campaign" | "budget_change";
+      kind: "content" | "campaign" | "budget_change" | "media";
       subjectType: string;
       subjectId: string;
       payload: Record<string, unknown>;

@@ -5,15 +5,25 @@ import { createTenantSchema } from "@mediatic/shared";
 import { listUserTenants, resolveMembership } from "@mediatic/database";
 import { newId, slugify } from "@mediatic/shared";
 import { requireUser } from "../lib/auth.js";
+import { isSiteAdmin } from "../lib/site.js";
 import type { SupabaseAdminClient } from "@mediatic/database";
+import type { AppConfig } from "@mediatic/config";
 
-export function registerTenantRoutes(app: FastifyInstance, db: SupabaseAdminClient): void {
+export function registerTenantRoutes(
+  app: FastifyInstance,
+  config: AppConfig,
+  db: SupabaseAdminClient,
+): void {
   const tenantParams = z.object({ tenantId: z.string().uuid() });
 
   app.get("/v1/me", { preHandler: app.authenticate }, async (request) => {
     const user = requireUser(request);
     const tenants = await listUserTenants(user.client, user.id);
-    return { user: { id: user.id, email: user.email }, tenants };
+    return {
+      user: { id: user.id, email: user.email },
+      tenants,
+      isSiteAdmin: isSiteAdmin(user.email, config),
+    };
   });
 
   app.post("/v1/tenants", { preHandler: app.authenticate }, async (request, reply) => {

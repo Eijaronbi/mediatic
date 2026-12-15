@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
+import multipart from "@fastify/multipart";
 import rateLimit from "@fastify/rate-limit";
 import type { AppConfig } from "@mediatic/config";
 import { createAdminClient, type SupabaseAdminClient } from "@mediatic/database";
@@ -11,6 +12,9 @@ import { registerAuthRoutes } from "./routes/auth.js";
 import { registerApprovalRoutes } from "./routes/approvals.js";
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerIntegrationRoutes } from "./routes/integrations.js";
+import { registerMediaRoutes } from "./routes/media.js";
+import { registerPipelineRoutes } from "./routes/pipelines.js";
+import { registerSiteRoutes } from "./routes/site.js";
 import { registerTenantRoutes } from "./routes/tenants.js";
 import { registerWorkflowRoutes } from "./routes/workflows.js";
 import { createAgentRuntime } from "./runtime.js";
@@ -74,6 +78,9 @@ export function buildApp(config: AppConfig): BuiltApp {
   registerAuth(app, config);
 
   void app.register(helmet, { contentSecurityPolicy: false });
+  void app.register(multipart, {
+    limits: { fileSize: 512 * 1024 * 1024, files: 1 },
+  });
   void app.register(cors, {
     origin: config.http.allowedOrigins.length > 0 ? config.http.allowedOrigins : false,
     credentials: true,
@@ -92,11 +99,14 @@ export function buildApp(config: AppConfig): BuiltApp {
 
   registerHealthRoutes(app, config, db);
   registerAuthRoutes(app, config, db);
-  registerTenantRoutes(app, db);
+  registerTenantRoutes(app, config, db);
   registerIntegrationRoutes(app, config, db);
   registerAgentRoutes(app, config, db, runtime);
-  registerApprovalRoutes(app, db, runtime);
+  registerApprovalRoutes(app, db, runtime, config);
   registerWorkflowRoutes(app, config);
+  registerSiteRoutes(app, config, db);
+  registerMediaRoutes(app, config, db);
+  registerPipelineRoutes(app, config, db, runtime);
 
   return { app, db };
 }

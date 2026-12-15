@@ -27,8 +27,8 @@ export interface WorkflowDefinition {
 export const WORKFLOW_DEFINITIONS: WorkflowDefinition[] = [
   {
     key: "daily_content_dispatch",
-    name: "Daily content dispatch",
-    description: "Picks due content for the day and enqueues publishing jobs per platform.",
+    name: "Publish what you approved",
+    description: "Looks for content you have approved and publishes it to your channels.",
     webhookPath: "mediatic/content/dispatch",
     queue: "publishing",
     requiresActiveWorkflow: true,
@@ -36,8 +36,8 @@ export const WORKFLOW_DEFINITIONS: WorkflowDefinition[] = [
   },
   {
     key: "nightly_analytics_pull",
-    name: "Nightly analytics pull",
-    description: "Pulls platform performance data and stores daily snapshots.",
+    name: "Collect the numbers",
+    description: "Brings in how your posts and campaigns did and keeps it for your reports.",
     webhookPath: "mediatic/analytics/nightly",
     queue: "analytics",
     requiresActiveWorkflow: true,
@@ -45,8 +45,8 @@ export const WORKFLOW_DEFINITIONS: WorkflowDefinition[] = [
   },
   {
     key: "campaign_optimization_cycle",
-    name: "Campaign optimization cycle",
-    description: "Reads campaign performance and proposes budget changes for approval.",
+    name: "Keep the campaigns healthy",
+    description: "Checks how the campaigns are doing and suggests changes for your approval.",
     webhookPath: "mediatic/campaigns/optimize",
     queue: "agent-runs",
     requiresActiveWorkflow: true,
@@ -54,9 +54,9 @@ export const WORKFLOW_DEFINITIONS: WorkflowDefinition[] = [
   },
   {
     key: "ads_pipeline",
-    name: "Ads pipeline, end to end",
+    name: "Advertising, from idea to results",
     description:
-      "Runs the whole advertising pipeline on the mediatic API: strategy, research, creative, approval, publishing, media buying, optimisation and reporting.",
+      "Plans the advertising, researches the market, writes the copy, makes the pictures and the video, waits for your approval, publishes and reports what happened.",
     webhookPath: "mediatic/pipeline/ads",
     queue: "agent-runs",
     requiresActiveWorkflow: true,
@@ -71,9 +71,9 @@ export const WORKFLOW_DEFINITIONS: WorkflowDefinition[] = [
   },
   {
     key: "account_connection",
-    name: "Connect and verify a channel account",
+    name: "Connect a channel",
     description:
-      "Connects a third-party channel account: starts the authorisation, waits for the owner, verifies the connection and checks the account against the platform's own API.",
+      "Connects one of your channels, checks that it works and keeps the connection healthy.",
     webhookPath: "mediatic/integrations/connect",
     queue: "integrations",
     requiresActiveWorkflow: true,
@@ -86,8 +86,8 @@ export const WORKFLOW_DEFINITIONS: WorkflowDefinition[] = [
   },
   {
     key: "approval_escalation",
-    name: "Approval escalation",
-    description: "Notifies approvers when a pending approval ages past its window.",
+    name: "Remind you about what is waiting",
+    description: "Nudges you when something has been waiting for your decision for too long.",
     webhookPath: "mediatic/approvals/escalate",
     queue: "approvals",
     requiresActiveWorkflow: true,
