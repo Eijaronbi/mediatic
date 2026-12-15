@@ -15,7 +15,7 @@ const POINTS: Array<{ title: string; body: string }> = [
     body: "Every post, connection and approval stays inside the business you pick.",
   },
   {
-    title: "Your password stays with Clerk",
+    title: "Your details stay with Clerk",
     body: "Mediatic never sees or stores your password. Clerk holds it, and we only get a sign-in session.",
   },
   {
@@ -106,7 +106,7 @@ function ClerkSignIn(): JSX.Element {
       <div>
         <h2 className="auth__title">Sign in to your workspace</h2>
         <p className="muted" style={{ marginTop: "8px" }}>
-          One button, then a short form. Use the email your workspace was set up with.
+          Continue with Google or GitHub, or have a one-time code sent to your email.
         </p>
       </div>
 
@@ -117,8 +117,9 @@ function ClerkSignIn(): JSX.Element {
       <div className="notice notice--info">
         <span>What happens next</span>
         <span>
-          Clerk asks for your email and password. Once you are in, Mediatic opens your business and
-          you land on the home page, with everything your team has done waiting for you.
+          Clerk asks who you are. Continue with Google or GitHub, or have a one-time code sent to
+          your email. Once you are in, Mediatic opens your business and you land on the home page,
+          with everything your team has done waiting for you.
         </span>
       </div>
 
