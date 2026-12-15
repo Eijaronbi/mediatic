@@ -1,5 +1,5 @@
 import { useConsole } from "./context";
-import { getConfig, isAuthConfigured } from "../lib/config";
+import { isAuthConfigured } from "../lib/config";
 import { getSupabase } from "../lib/supabase";
 import { useTheme } from "../hooks/useTheme";
 import { Card, Field } from "../components/ui";
@@ -74,12 +74,12 @@ function SettingsLayout({ onSignOut }: { onSignOut: () => void }): JSX.Element {
       </div>
 
       <div className="stack">
-        <Card title="Where your data lives" subtitle="The services this console talks to">
+        <Card title="Where your data lives" subtitle="Who holds your information">
           <dl className="kv">
-            <dt>Mediatic service</dt>
-            <dd className="mono">{getConfig().apiBaseUrl}</dd>
-            <dt>Where you sign in</dt>
-            <dd>{isClerkConfigured() ? "Clerk" : isAuthConfigured() ? "Supabase" : "Not set up yet"}</dd>
+            <dt>Your sign-in</dt>
+            <dd>{isClerkConfigured() || isAuthConfigured() ? "Secure sign-in service" : "Not set up yet"}</dd>
+            <dt>Your media budget</dt>
+            <dd>Always in your own accounts, never with us</dd>
           </dl>
           <div className="row" style={{ marginTop: "18px" }}>
             <button type="button" className="btn" onClick={onSignOut}>

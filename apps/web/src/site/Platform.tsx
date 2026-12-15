@@ -1,3 +1,5 @@
+import { useSiteText } from "./content";
+
 const STEPS: Array<{ title: string; body: string }> = [
   {
     title: "Connect your accounts",
@@ -46,22 +48,17 @@ const JOBS: Array<{ title: string; body: string; tools: string }> = [
 ];
 
 export function Platform(): JSX.Element {
+  const text = useSiteText();
+
   return (
     <>
       <section className="section section--ruled" id="how-it-works">
         <div className="section__head reveal">
           <div>
-            <span className="eyebrow">How it works</span>
-            <h2 className="section__title">
-              Four steps from “we need more customers” to ads that are running.
-            </h2>
+            <span className="eyebrow">{text("platform.eyebrow")}</span>
+            <h2 className="section__title">{text("platform.title")}</h2>
           </div>
-          <p className="section__lede">
-            Most teams run ads from a dozen disconnected places: a spreadsheet for budget, a
-            document for briefs, a dashboard per platform and a chat thread for approvals.
-            mediatic puts the whole pipeline in one place, with you at the one place that
-            matters — the decisions.
-          </p>
+          <p className="section__lede">{text("platform.lede")}</p>
         </div>
 
         <div className="flow reveal">
@@ -78,16 +75,10 @@ export function Platform(): JSX.Element {
       <section className="section section--ruled" id="your-agents">
         <div className="section__head reveal">
           <div>
-            <span className="eyebrow">What your agents do</span>
-            <h2 className="section__title">
-              A team that covers the whole job, from research to the report.
-            </h2>
+            <span className="eyebrow">{text("jobs.eyebrow")}</span>
+            <h2 className="section__title">{text("jobs.title")}</h2>
           </div>
-          <p className="section__lede">
-            Each agent has one job, a set of tools it is allowed to use, and an instruction sheet
-            you can edit in plain words. Tell the strategist to stay under a budget, or the
-            copywriter to sound more formal — it takes effect on the next run.
-          </p>
+          <p className="section__lede">{text("jobs.lede")}</p>
         </div>
 
         <div className="pillars reveal">

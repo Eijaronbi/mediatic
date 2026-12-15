@@ -3,14 +3,20 @@ import { UserButton, useClerk } from "@clerk/react";
 import { useHashPath, navigate } from "../hooks/useHashPath";
 import { ConsoleProvider, useConsole } from "./context";
 import { Overview } from "./Overview";
+import { Guide } from "./Guide";
+import { Content } from "./Content";
 import { Agents } from "./Agents";
 import { Integrations } from "./Integrations";
 import { Approvals } from "./Approvals";
 import { Workflows } from "./Workflows";
 import { Settings } from "./Settings";
+import { Admin } from "./Admin";
 import {
+  AdminIcon,
   AgentsIcon,
   ApprovalsIcon,
+  ContentIcon,
+  GuideIcon,
   IntegrationsIcon,
   OverviewIcon,
   SettingsIcon,
@@ -27,6 +33,7 @@ const SECTIONS: Array<{
   label: string;
   hint: string;
   icon: ComponentType<IconProps>;
+  adminOnly?: boolean;
 }> = [
   {
     key: "overview",
@@ -35,10 +42,16 @@ const SECTIONS: Array<{
     icon: OverviewIcon,
   },
   {
-    key: "agents",
-    label: "Your team",
-    hint: "The people who do the work, and how you want them to work.",
-    icon: AgentsIcon,
+    key: "guide",
+    label: "Getting started",
+    hint: "A step by step guide to your first result.",
+    icon: GuideIcon,
+  },
+  {
+    key: "content",
+    label: "Content",
+    hint: "What your team made, and the files you want them to use.",
+    icon: ContentIcon,
   },
   {
     key: "integrations",
@@ -53,6 +66,12 @@ const SECTIONS: Array<{
     icon: ApprovalsIcon,
   },
   {
+    key: "agents",
+    label: "Your team",
+    hint: "The people who do the work, and how you want them to work.",
+    icon: AgentsIcon,
+  },
+  {
     key: "workflows",
     label: "Routines",
     hint: "Work that starts on its own, on a schedule or when you ask.",
@@ -63,6 +82,13 @@ const SECTIONS: Array<{
     label: "Business",
     hint: "Your account, your business and how the console looks.",
     icon: SettingsIcon,
+  },
+  {
+    key: "admin",
+    label: "Site owner",
+    hint: "Change the website words and decide which channels customers can connect.",
+    icon: AdminIcon,
+    adminOnly: true,
   },
 ];
 
@@ -84,11 +110,12 @@ export function Console({ token }: { token: string }): JSX.Element {
 
 function ConsoleShell(): JSX.Element {
   const path = useHashPath();
-  const { tenants, tenant, selectTenant, loading, error, user } = useConsole();
+  const { tenants, tenant, selectTenant, loading, error, user, isSiteAdmin } = useConsole();
 
   const route = path.split("?")[0] ?? "";
   const section = route.split("/")[2] ?? "overview";
-  const active = TITLES[section] ? section : "overview";
+  const visible = SECTIONS.filter((entry) => !entry.adminOnly || isSiteAdmin);
+  const active = visible.some((entry) => entry.key === section) ? section : "overview";
 
   return (
     <div className="console">
@@ -117,7 +144,7 @@ function ConsoleShell(): JSX.Element {
 
         <nav className="console__section" aria-label="Console sections">
           <span className="console__section-label">Where to go</span>
-          {SECTIONS.map((entry) => {
+          {visible.map((entry) => {
             const Icon = entry.icon;
             return (
               <button
@@ -203,6 +230,10 @@ function AccountMenu(): JSX.Element {
 
 function Section({ section }: { section: string }): ReactNode {
   switch (section) {
+    case "guide":
+      return <Guide />;
+    case "content":
+      return <Content />;
     case "agents":
       return <Agents />;
     case "integrations":
@@ -213,6 +244,8 @@ function Section({ section }: { section: string }): ReactNode {
       return <Workflows />;
     case "settings":
       return <Settings />;
+    case "admin":
+      return <Admin />;
     default:
       return <Overview />;
   }

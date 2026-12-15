@@ -5,7 +5,7 @@ import { useApi } from "../hooks/useApi";
 import { useConsole } from "./context";
 import type { AgentCatalog, AgentPromptResponse, AgentToolsResponse } from "../lib/types";
 import { Badge, Card, ErrorNotice, Field, LoadingState } from "../components/ui";
-import { actionName } from "../lib/labels";
+import { actionName, skillName } from "../lib/labels";
 
 const PROMPTS: Record<string, string> = {
   strategist:
@@ -175,7 +175,7 @@ export function Agents(): JSX.Element {
                       </Badge>
                       {(agent.skills ?? []).map((skill) => (
                         <Badge key={skill} tone="neutral">
-                          {skill.replace(/-/g, " ")}
+                          {skillName(skill)}
                         </Badge>
                       ))}
                     </span>
@@ -215,7 +215,7 @@ export function Agents(): JSX.Element {
                   rows={12}
                   placeholder={
                     PROMPTS[selected] ??
-                    "Tell them what to do, in your own words. For example: we sell handmade leather bags, our customers are in Lagos and London, never mention discounts before the third post."
+                    "Tell them what to do, in your own words. For example: we sell handmade bags, our customers are in London and Lagos, and we never mention discounts in the first three posts."
                   }
                 />
               </Field>
@@ -264,7 +264,7 @@ export function Agents(): JSX.Element {
               <div className="row">
                 {(catalog.data.agents.find((agent) => agent.key === selected)?.skills ?? []).map((skill) => (
                   <Badge key={skill} tone="neutral">
-                    {skill.replace(/-/g, " ")}
+                    {skillName(skill)}
                   </Badge>
                 ))}
               </div>

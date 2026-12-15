@@ -4,17 +4,22 @@ import { apiRequest } from "../lib/api";
 import { useApi } from "../hooks/useApi";
 import { useHashPath } from "../hooks/useHashPath";
 import { useConsole } from "./context";
-import type { IntegrationCatalog, IntegrationConnection } from "../lib/types";
+import type {
+  ChannelDescriptor,
+  IntegrationCatalog,
+  IntegrationConnection,
+  SiteChannelsResponse,
+} from "../lib/types";
 import { Badge, Card, EmptyState, ErrorNotice, Field, LoadingState } from "../components/ui";
-import { channelName, statusName, timeAgo } from "../lib/labels";
+import { capabilityName, providerName, statusName, timeAgo } from "../lib/labels";
 
 interface ConnectResponse {
   provider: string;
   platform: string;
   status: string;
   connectionId: string;
-  authorizationUrl: string;
-  expiresInSeconds: number;
+  authorizationUrl: string | null;
+  expiresInSeconds: number | null;
   message: string;
 }
 
@@ -37,21 +42,15 @@ interface Notice {
   message: string;
 }
 
-interface FormNotice {
-  label: string;
-  message: string;
-}
-
 const CALLBACK_ERRORS: Record<string, string> = {
-  unknown_state: "The authorization request no longer matches a connection. Start the connection again.",
-  state_expired: "The authorization request expired before it was approved. Start the connection again.",
-  missing_code: "The provider returned no authorization code. Start the connection again.",
-  token_exchange_failed:
-    "The provider rejected the token exchange. Check the deployment credentials and try again.",
+  unknown_state: "That sign-in did not match a connection. Please start again.",
+  state_expired: "That sign-in took too long. Please start again.",
+  missing_code: "The channel did not send the sign-in back. Please start again.",
+  token_exchange_failed: "The channel refused the sign-in. Please try again in a moment.",
 };
 
 function callbackErrorMessage(code: string): string {
-  return CALLBACK_ERRORS[code] ?? code;
+  return CALLBACK_ERRORS[code] ?? "The sign-in did not finish. Please try again.";
 }
 
 export function Integrations(): JSX.Element {
@@ -59,6 +58,7 @@ export function Integrations(): JSX.Element {
   const tenantId = tenant?.id ?? null;
 
   const catalog = useApi<IntegrationCatalog>("/v1/integrations/catalog", token);
+  const offered = useApi<SiteChannelsResponse>("/v1/site/channels", token);
   const connections = useApi<{ connections: IntegrationConnection[] }>(
     tenantId ? `/v1/tenants/${tenantId}/integrations` : null,
     token,
@@ -69,27 +69,34 @@ export function Integrations(): JSX.Element {
   const connectedProvider = query.get("connected");
   const callbackError = query.get("error");
 
-  const [provider, setProvider] = useState("");
-  const [platform, setPlatform] = useState("");
-  const [connectionId, setConnectionId] = useState("");
-  const [accessToken, setAccessToken] = useState("");
-  const [notice, setNotice] = useState<FormNotice | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [authorizationLink, setAuthorizationLink] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busyProvider, setBusyProvider] = useState<string | null>(null);
   const [actionNotices, setActionNotices] = useState<Record<string, Notice>>({});
   const [busyAction, setBusyAction] = useState<{ id: string; action: "verify" | "refresh" } | null>(
     null,
   );
+  const [manualProvider, setManualProvider] = useState("");
+  const [manualAccount, setManualAccount] = useState("");
+  const [manualKey, setManualKey] = useState("");
 
   const providers = catalog.data?.providers ?? [];
-  const selectedProvider = providers.find((entry) => entry.provider === provider) ?? null;
-  const needsDeploymentCredentials = selectedProvider?.authStrategy === "oauth2_authorization_code";
+
+  const groups = useMemo(() => {
+    const map = new Map<string, ChannelDescriptor[]>();
+    for (const channel of offered.data?.channels ?? []) {
+      const list = map.get(channel.provider) ?? [];
+      list.push(channel);
+      map.set(channel.provider, list);
+    }
+    return Array.from(map.entries());
+  }, [offered.data]);
 
   const callbackNotice: Notice | null = connectedProvider
-    ? { tone: "ok", label: "Connected", message: connectedProvider }
+    ? { tone: "ok", label: "Connected", message: "Your account is connected." }
     : callbackError
-      ? { tone: "bad", label: "Authorization failed", message: callbackErrorMessage(callbackError) }
+      ? { tone: "bad", label: "That did not work", message: callbackErrorMessage(callbackError) }
       : null;
 
   useEffect(() => {
@@ -106,40 +113,24 @@ export function Integrations(): JSX.Element {
     });
   };
 
-  const selectProvider = (nextProvider: string): void => {
-    setProvider(nextProvider);
-    const entry = providers.find((item) => item.provider === nextProvider);
-    setPlatform(entry?.platforms[0] ?? "");
-    setNotice(null);
-    setError(null);
-    setAuthorizationLink(null);
-  };
+  const connect = async (provider: string, channels: ChannelDescriptor[]): Promise<void> => {
+    if (!tenantId) return;
 
-  const connect = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault();
-    if (!tenantId || !selectedProvider) return;
+    const entry = providers.find((item) => item.provider === provider);
+    if (!entry) return;
 
-    const targetPlatform = platform || selectedProvider.platforms[0] || "meta";
-
-    if (needsDeploymentCredentials && !selectedProvider.configured) {
-      setError(`${selectedProvider.displayName} is not configured on this deployment.`);
+    if (entry.authStrategy === "oauth2_authorization_code" && !entry.configured) {
+      setError(`${providerName(provider)} is not ready yet. Please try again later.`);
       return;
     }
 
-    if (selectedProvider.authStrategy === "api_key" && accessToken.trim().length === 0) {
-      setError("Enter the API key for this provider.");
-      return;
-    }
-
-    setBusy(true);
+    setBusyProvider(provider);
     setError(null);
     setNotice(null);
     setAuthorizationLink(null);
 
     const popup =
-      selectedProvider.authStrategy === "oauth2_authorization_code"
-        ? window.open("about:blank", "_blank")
-        : null;
+      entry.authStrategy === "oauth2_authorization_code" ? window.open("about:blank", "_blank") : null;
     if (popup) popup.opener = null;
 
     try {
@@ -147,49 +138,75 @@ export function Integrations(): JSX.Element {
         method: "POST",
         token,
         body: {
-          provider: selectedProvider.provider,
-          platform: targetPlatform,
-          connectionId,
+          provider,
+          platform: channels[0]?.platform ?? provider,
+          connectionId: channels.map((channel) => channel.label).join(" and "),
         },
       });
 
-      if (selectedProvider.authStrategy === "oauth2_authorization_code") {
+      if (response.authorizationUrl) {
         if (popup && !popup.closed) {
           popup.location.href = response.authorizationUrl;
         } else {
           setAuthorizationLink(response.authorizationUrl);
         }
         setNotice({
-          label: "Authorization opened",
+          tone: "ok",
+          label: "Sign-in opened",
           message:
-            "Approve access in the provider window. This console refreshes the channel list when you return.",
+            "Approve access in the window that opened. This page updates when you come back.",
         });
         connections.reload();
         return;
       }
 
-      if (selectedProvider.authStrategy === "api_key") {
-        await apiRequest(`/v1/tenants/${tenantId}/integrations/${response.connectionId}/token`, {
-          method: "POST",
-          token,
-          body: { token: accessToken.trim() },
-        });
-        setAccessToken("");
-        setNotice({
-          label: "Token stored",
-          message: `${response.provider} is connected for ${targetPlatform}.`,
-        });
-        connections.reload();
-        return;
-      }
-
-      setNotice({ label: "Connection started", message: response.message });
+      setNotice({
+        tone: "ok",
+        label: "Started",
+        message: "Follow the steps the channel gave you, then come back.",
+      });
       connections.reload();
     } catch (cause) {
       if (popup) popup.close();
       setError(cause instanceof Error ? cause.message : "Could not start the connection");
     } finally {
-      setBusy(false);
+      setBusyProvider(null);
+    }
+  };
+
+  const connectWithKey = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    if (!tenantId || !manualProvider) return;
+
+    setBusyProvider(manualProvider);
+    setError(null);
+    setNotice(null);
+
+    try {
+      const response = await apiRequest<ConnectResponse>(`/v1/tenants/${tenantId}/integrations`, {
+        method: "POST",
+        token,
+        body: {
+          provider: manualProvider,
+          platform: manualProvider,
+          connectionId: manualAccount.trim() || manualProvider,
+        },
+      });
+
+      await apiRequest(`/v1/tenants/${tenantId}/integrations/${response.connectionId}/token`, {
+        method: "POST",
+        token,
+        body: { token: manualKey.trim() },
+      });
+
+      setManualKey("");
+      setManualAccount("");
+      setNotice({ tone: "ok", label: "Connected", message: "This channel is ready to use." });
+      connections.reload();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not connect this channel");
+    } finally {
+      setBusyProvider(null);
     }
   };
 
@@ -206,7 +223,11 @@ export function Integrations(): JSX.Element {
       );
       setActionNotices((current) => ({
         ...current,
-        [connection.id]: { tone: "ok", label: "Checked", message: response.account },
+        [connection.id]: {
+          tone: "ok",
+          label: "Checked",
+          message: response.account || "Everything is working.",
+        },
       }));
       connections.reload();
     } catch (cause) {
@@ -215,10 +236,7 @@ export function Integrations(): JSX.Element {
         [connection.id]: {
           tone: "bad",
           label: "Check failed",
-          message:
-            cause instanceof Error
-              ? cause.message
-              : "The provider rejected the stored credentials",
+          message: cause instanceof Error ? cause.message : "We could not reach the channel.",
         },
       }));
     } finally {
@@ -233,7 +251,7 @@ export function Integrations(): JSX.Element {
     clearActionNotice(connection.id);
 
     try {
-      const response = await apiRequest<RefreshResponse>(
+      await apiRequest<RefreshResponse>(
         `/v1/tenants/${tenantId}/integrations/${connection.id}/refresh`,
         { method: "POST", token },
       );
@@ -241,8 +259,8 @@ export function Integrations(): JSX.Element {
         ...current,
         [connection.id]: {
           tone: "ok",
-          label: "Refreshed",
-          message: `${response.provider} token renewed`,
+          label: "Renewed",
+          message: "The access to your account is fresh again.",
         },
       }));
       connections.reload();
@@ -251,8 +269,8 @@ export function Integrations(): JSX.Element {
         ...current,
         [connection.id]: {
           tone: "bad",
-          label: "Refresh failed",
-          message: cause instanceof Error ? cause.message : "Could not refresh the token",
+          label: "Could not renew",
+          message: cause instanceof Error ? cause.message : "We could not renew the access.",
         },
       }));
     } finally {
@@ -260,299 +278,237 @@ export function Integrations(): JSX.Element {
     }
   };
 
-  const missingEnv = selectedProvider?.missingEnv ?? [];
+  const keyProviders = providers.filter((entry) => entry.authStrategy === "api_key");
 
   return (
-    <div className="split">
-      <div className="stack">
-        {callbackNotice ? (
-          <div className={`notice notice--${callbackNotice.tone}`}>
-            <span>{callbackNotice.label}</span>
-            <span>{callbackNotice.message}</span>
-          </div>
+    <div className="stack" style={{ gap: "24px" }}>
+      {callbackNotice ? (
+        <div className={`notice notice--${callbackNotice.tone}`}>
+          <span>{callbackNotice.label}</span>
+          <span>{callbackNotice.message}</span>
+        </div>
+      ) : null}
+      {error ? <ErrorNotice message={error} /> : null}
+      {notice ? (
+        <div className={`notice notice--${notice.tone}`}>
+          <span>{notice.label}</span>
+          <span>{notice.message}</span>
+        </div>
+      ) : null}
+      {authorizationLink ? (
+        <div className="notice notice--warn">
+          <span>The sign-in window was blocked</span>
+          <span>
+            Your browser stopped the new window.{" "}
+            <a
+              href={authorizationLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "var(--accent)", textDecoration: "underline", overflowWrap: "anywhere" }}
+            >
+              Open the sign-in page
+            </a>
+          </span>
+        </div>
+      ) : null}
+
+      <Card
+        title="Channels you have connected"
+        subtitle="We keep the access details for you. Your browser never sees them."
+        flush
+      >
+        {connections.loading ? <LoadingState /> : null}
+        {connections.error ? <ErrorNotice message={connections.error} /> : null}
+        {connections.data && connections.data.connections.length === 0 ? (
+          <EmptyState message="No channel yet. Connect one below and your team can start working." />
         ) : null}
+        {connections.data && connections.data.connections.length > 0 ? (
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th>Account</th>
+                <th>State</th>
+                <th>Last checked</th>
+                <th>What you can do</th>
+              </tr>
+            </thead>
+            <tbody>
+              {connections.data.connections.map((connection) => {
+                const entry = providers.find((item) => item.provider === connection.provider);
+                const refreshable =
+                  (connection.status === "connected" || connection.status === "error") &&
+                  entry?.authStrategy === "oauth2_authorization_code";
+                const checkable = connection.status === "connected";
+                const actionNotice = actionNotices[connection.id] ?? null;
+                const checking =
+                  busyAction !== null &&
+                  busyAction.id === connection.id &&
+                  busyAction.action === "verify";
+                const refreshing =
+                  busyAction !== null &&
+                  busyAction.id === connection.id &&
+                  busyAction.action === "refresh";
 
-        <Card
-          title="Channels you have connected"
-          subtitle="We keep the access details for you. Your browser never sees them."
-          flush
-        >
-          {connections.loading ? <LoadingState /> : null}
-          {connections.error ? <ErrorNotice message={connections.error} /> : null}
-          {connections.data && connections.data.connections.length === 0 ? (
-            <EmptyState message="No channel yet. Connect one below and your team can start working." />
-          ) : null}
-          {connections.data && connections.data.connections.length > 0 ? (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Channel</th>
-                  <th>Account</th>
-                  <th>State</th>
-                  <th>Last checked</th>
-                  <th>What you can do</th>
-                </tr>
-              </thead>
-              <tbody>
-                {connections.data.connections.map((connection) => {
-                  const entry = providers.find((item) => item.provider === connection.provider);
-                  const refreshable =
-                    (connection.status === "connected" || connection.status === "error") &&
-                    entry?.authStrategy === "oauth2_authorization_code";
-                  const checkable = connection.status === "connected";
-                  const actionNotice = actionNotices[connection.id] ?? null;
-                  const checking =
-                    busyAction !== null &&
-                    busyAction.id === connection.id &&
-                    busyAction.action === "verify";
-                  const refreshing =
-                    busyAction !== null &&
-                    busyAction.id === connection.id &&
-                    busyAction.action === "refresh";
-
-                  return (
-                    <tr key={connection.id}>
-                      <td>
-                        <strong>{connection.display_name ?? channelName(connection.provider)}</strong>
-                        <div className="muted">{channelName(connection.provider)}</div>
-                        {connection.authorized_account_name ? (
-                          <div className="muted">{connection.authorized_account_name}</div>
-                        ) : null}
-                      </td>
-                      <td className="muted">{connection.platform ?? "—"}</td>
-                      <td>
-                        <Badge
-                          tone={
-                            connection.status === "connected"
-                              ? "ok"
-                              : connection.status === "error"
-                                ? "bad"
-                                : "warn"
-                          }
-                        >
-                          {statusName(connection.status)}
-                        </Badge>
-                        {connection.last_error ? (
-                          <div className="table__error">{connection.last_error}</div>
-                        ) : null}
-                      </td>
-                      <td className="muted">
-                        {connection.last_synced_at ? timeAgo(connection.last_synced_at) : "not yet"}
-                      </td>
-                      <td>
-                        <div className="row">
-                          {checkable ? (
-                            <button
-                              type="button"
-                              className="btn btn--small"
-                              disabled={busyAction !== null}
-                              onClick={() => void runVerify(connection)}
-                            >
-                              {checking ? "Checking…" : "Check it works"}
-                            </button>
-                          ) : null}
-                          {refreshable ? (
-                            <button
-                              type="button"
-                              className="btn btn--small"
-                              disabled={busyAction !== null}
-                              onClick={() => void runRefresh(connection)}
-                            >
-                              {refreshing ? "Refreshing…" : "Renew access"}
-                            </button>
-                          ) : null}
-                          {!checkable && !refreshable ? <span className="muted">—</span> : null}
-                        </div>
-                        {actionNotice ? (
-                          <div className={`notice notice--${actionNotice.tone}`}>
-                            <span>{actionNotice.label}</span>
-                            <span>{actionNotice.message}</span>
-                          </div>
-                        ) : null}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          ) : null}
-        </Card>
-
-        <Card title="Channels you can add" subtitle="We talk to each one directly, so your work stays in one place" flush>
-          {catalog.loading ? <LoadingState /> : null}
-          {catalog.error ? <ErrorNotice message={catalog.error} /> : null}
-          {catalog.data ? (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Channel</th>
-                  <th>Access</th>
-                  <th>Ready to use</th>
-                  <th>Works with</th>
-                  <th>Can do</th>
-                </tr>
-              </thead>
-              <tbody>
-                {catalog.data.providers.map((entry) => (
-                  <tr key={entry.provider}>
+                return (
+                  <tr key={connection.id}>
                     <td>
-                      <strong>{entry.displayName}</strong>
-                      <div className="muted mono">{entry.provider}</div>
+                      <strong>{connection.authorized_account_name ?? providerName(connection.provider)}</strong>
+                      <div className="muted">{providerName(connection.provider)}</div>
+                    </td>
+                    <td className="muted">
+                      {connection.display_name ?? connection.external_account_id ?? "—"}
                     </td>
                     <td>
                       <Badge
                         tone={
-                          entry.tier === "direct"
-                            ? "accent"
-                            : entry.tier === "aggregator"
-                              ? "info"
-                              : "neutral"
+                          connection.status === "connected"
+                            ? "ok"
+                            : connection.status === "error"
+                              ? "bad"
+                              : "warn"
                         }
                       >
-                        {entry.tier}
+                        {statusName(connection.status)}
                       </Badge>
+                      {connection.last_error ? (
+                        <div className="table__error">{connection.last_error}</div>
+                      ) : null}
+                    </td>
+                    <td className="muted">
+                      {connection.last_synced_at ? timeAgo(connection.last_synced_at) : "not yet"}
                     </td>
                     <td>
-                      {entry.configured ? (
-                        <Badge tone="ok">ready</Badge>
-                      ) : (
-                        <>
-                          <Badge tone="warn">missing</Badge>
-                          <div className="table__tools" style={{ marginTop: "6px" }}>
-                            {entry.missingEnv.join(", ") || "provider credentials"}
-                          </div>
-                        </>
-                      )}
-                    </td>
-                    <td className="muted">{entry.platforms.join(", ")}</td>
-                    <td>
-                      <span className="table__tools">
-                        {entry.capabilities.map((capability) => capability.name).join(", ")}
-                      </span>
+                      <div className="row">
+                        {checkable ? (
+                          <button
+                            type="button"
+                            className="btn btn--small"
+                            disabled={busyAction !== null}
+                            onClick={() => void runVerify(connection)}
+                          >
+                            {checking ? "Checking…" : "Check it works"}
+                          </button>
+                        ) : null}
+                        {refreshable ? (
+                          <button
+                            type="button"
+                            className="btn btn--small"
+                            disabled={busyAction !== null}
+                            onClick={() => void runRefresh(connection)}
+                          >
+                            {refreshing ? "Renewing…" : "Renew access"}
+                          </button>
+                        ) : null}
+                        {!checkable && !refreshable ? <span className="muted">—</span> : null}
+                      </div>
+                      {actionNotice ? (
+                        <div className={`notice notice--${actionNotice.tone}`}>
+                          <span>{actionNotice.label}</span>
+                          <span>{actionNotice.message}</span>
+                        </div>
+                      ) : null}
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : null}
-        </Card>
-      </div>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : null}
+      </Card>
 
-      <Card title="Connect by hand" subtitle="Only if the one-click route does not work for you. We never ask for your password.">
-        <form className="stack" onSubmit={(event) => void connect(event)}>
-          {error ? <ErrorNotice message={error} /> : null}
-          {notice ? (
-            <div className="notice notice--ok">
-              <span>{notice.label}</span>
-              <span>{notice.message}</span>
-            </div>
-          ) : null}
-          {authorizationLink ? (
-            <div className="notice notice--warn">
-              <span>The sign-in window was blocked</span>
-              <span>
-                The browser blocked the authorization window.{" "}
-                <a
-                  href={authorizationLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    color: "var(--accent)",
-                    textDecoration: "underline",
-                    overflowWrap: "anywhere",
-                  }}
-                >
-                  {authorizationLink}
-                </a>
-              </span>
-            </div>
-          ) : null}
-          <Field label="Provider">
-            <select value={provider} onChange={(event) => selectProvider(event.target.value)}>
-              <option value="">Select a provider</option>
-              {providers.map((entry) => (
-                <option key={entry.provider} value={entry.provider}>
-                  {entry.displayName} · {entry.tier}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {selectedProvider ? (
-            <Field label="Platform">
-              <select
-                value={platform || selectedProvider.platforms[0] || ""}
-                onChange={(event) => setPlatform(event.target.value)}
-              >
-                {selectedProvider.platforms.map((entry) => (
-                  <option key={entry} value={entry}>
-                    {entry}
+      <Card
+        title="Channels you can add"
+        subtitle="Pick the accounts you already use. You sign in with the channel once, and we keep the access safe."
+      >
+        {offered.loading ? <LoadingState label="Loading your channels" /> : null}
+        {offered.error ? <ErrorNotice message={offered.error} /> : null}
+        {offered.data && offered.data.channels.length === 0 ? (
+          <EmptyState message="New channels are being switched on. Check back soon." />
+        ) : null}
+
+        <div className="channel-grid">
+          {groups.map(([provider, channels]) => {
+            const entry = providers.find((item) => item.provider === provider);
+            const ready = entry?.configured === true;
+            const connected = (connections.data?.connections ?? []).some(
+              (connection) => connection.provider === provider && connection.status === "connected",
+            );
+
+            return (
+              <article className="channel-card" key={provider}>
+                <h3 className="channel-card__title">
+                  {channels.map((channel) => channel.label).join(" and ")}
+                </h3>
+                <p className="muted">{channels.map((channel) => channel.blurb).join(" ")}</p>
+                {entry ? (
+                  <p className="muted">
+                    Your team can {entry.capabilities.slice(0, 4).map((capability) => capabilityName(capability.name)).join(", ").toLowerCase()}.
+                  </p>
+                ) : null}
+                {connected ? (
+                  <Badge tone="ok">Connected</Badge>
+                ) : ready ? (
+                  <button
+                    type="button"
+                    className="btn btn--primary"
+                    disabled={busyProvider !== null}
+                    onClick={() => void connect(provider, channels)}
+                  >
+                    {busyProvider === provider ? "Opening…" : `Connect ${channels.map((channel) => channel.label).join(" and ")}`}
+                  </button>
+                ) : (
+                  <Badge tone="warn">Not ready yet</Badge>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </Card>
+
+      {keyProviders.length > 0 ? (
+        <Card
+          title="Connect a partner service"
+          subtitle="Only if the channel above cannot be signed in with one click."
+        >
+          <form className="stack" onSubmit={(event) => void connectWithKey(event)}>
+            <Field label="Which service">
+              <select value={manualProvider} onChange={(event) => setManualProvider(event.target.value)}>
+                <option value="">Choose a service</option>
+                {keyProviders.map((entry) => (
+                  <option key={entry.provider} value={entry.provider}>
+                    {providerName(entry.provider)}
                   </option>
                 ))}
               </select>
             </Field>
-          ) : null}
-          <Field label="Connection reference">
-            <input
-              required
-              value={connectionId}
-              onChange={(event) => setConnectionId(event.target.value)}
-              placeholder="your account number"
-            />
-          </Field>
-          {selectedProvider?.authStrategy === "api_key" ? (
-            <Field label="API key">
+            <Field label="Your account name">
+              <input
+                required
+                value={manualAccount}
+                onChange={(event) => setManualAccount(event.target.value)}
+                placeholder="the name of your account"
+              />
+            </Field>
+            <Field label="The key the service gave you">
               <input
                 required
                 type="password"
-                value={accessToken}
-                onChange={(event) => setAccessToken(event.target.value)}
-                placeholder="the API key from the channel"
+                value={manualKey}
+                onChange={(event) => setManualKey(event.target.value)}
+                placeholder="paste the key here"
               />
             </Field>
-          ) : null}
-          {selectedProvider ? (
-            <p className="muted">
-              Covers {selectedProvider.platforms.join(", ")} with{" "}
-              {selectedProvider.capabilities.length} declared capabilities. Verification status is{" "}
-              {selectedProvider.verificationStatus}.
-            </p>
-          ) : null}
-          {selectedProvider ? (
-            <div className="faint mono">
-              auth · {selectedProvider.authStrategy}
-              {selectedProvider.scopes.length > 0
-                ? ` · scopes · ${selectedProvider.scopes.join(" ")}`
-                : ""}
-            </div>
-          ) : null}
-          {selectedProvider && needsDeploymentCredentials && !selectedProvider.configured ? (
-            <div className="notice notice--warn">
-              <span>This channel is not set up yet</span>
-              <span className="mono">
-                {missingEnv.join(", ") || "the provider credentials on this deployment"}
-              </span>
-            </div>
-          ) : null}
-          {selectedProvider?.configured && selectedProvider.authStrategy === "oauth2_authorization_code" ? (
-            <p className="muted">
-              Submitting opens the provider window. The tenant approves access there and this console
-              picks the connection up when they return.
-            </p>
-          ) : null}
-          <button
-            type="submit"
-            className="btn btn--primary"
-            disabled={
-              !selectedProvider ||
-              busy ||
-              (selectedProvider.authStrategy === "oauth2_authorization_code" &&
-                !selectedProvider.configured)
-            }
-          >
-            {busy ? "Requesting…" : "Start connection"}
-          </button>
-        </form>
-      </Card>
+            <button
+              type="submit"
+              className="btn btn--primary"
+              disabled={!manualProvider || busyProvider !== null}
+            >
+              {busyProvider !== null ? "Connecting…" : "Connect"}
+            </button>
+          </form>
+        </Card>
+      ) : null}
     </div>
   );
 }

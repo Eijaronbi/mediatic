@@ -11,6 +11,7 @@ export interface ConsoleContextValue {
   tenants: TenantSummary[];
   tenant: TenantSummary | null;
   selectTenant: (tenantId: string) => void;
+  isSiteAdmin: boolean;
   loading: boolean;
   error: string | null;
   reload: () => void;
@@ -81,6 +82,7 @@ export function ConsoleProvider({
       tenants: me?.tenants ?? [],
       tenant,
       selectTenant,
+      isSiteAdmin: me?.isSiteAdmin === true,
       loading,
       error,
       reload,

@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { ClerkProvider } from "@clerk/react";
 import { App } from "./App";
 import { getConfig, loadRuntimeConfig } from "./lib/config";
+import { SiteContentProvider } from "./site/content";
 import "./styles.css";
 
 async function bootstrap(): Promise<void> {
@@ -15,7 +16,9 @@ async function bootstrap(): Promise<void> {
 
   const tree = (
     <React.StrictMode>
-      <App />
+      <SiteContentProvider>
+        <App />
+      </SiteContentProvider>
     </React.StrictMode>
   );
 

@@ -1,5 +1,6 @@
 import { Logo } from "../components/ui";
 import { navigate } from "../hooks/useHashPath";
+import { useSiteText } from "./content";
 
 const LINKS: Array<{ id: string; label: string }> = [
   { id: "how-it-works", label: "How it works" },
@@ -10,6 +11,8 @@ const LINKS: Array<{ id: string; label: string }> = [
 ];
 
 export function Nav(): JSX.Element {
+  const text = useSiteText();
+
   const scrollTo = (id: string): void => {
     const target = document.getElementById(id);
     if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -30,10 +33,10 @@ export function Nav(): JSX.Element {
         </nav>
         <div className="nav__actions">
           <button type="button" className="btn btn--ghost" onClick={() => navigate("/console/signin")}>
-            Sign in
+            {text("nav.signIn")}
           </button>
           <button type="button" className="btn btn--primary" onClick={() => navigate("/console/signup")}>
-            Start free
+            {text("nav.start")}
           </button>
         </div>
       </div>

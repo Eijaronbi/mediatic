@@ -65,7 +65,7 @@ export function Workflows(): JSX.Element {
               <tr>
                 <th>Routine</th>
                 <th>When it runs</th>
-                <th>Needs the scheduler on</th>
+                <th>Runs on its own</th>
                 <th />
               </tr>
             </thead>
@@ -78,8 +78,8 @@ export function Workflows(): JSX.Element {
                   </td>
                   <td className="muted">On a schedule, or when you ask</td>
                   <td>
-                    <Badge tone={workflow.requiresActiveWorkflow ? "warn" : "neutral"}>
-                      {workflow.requiresActiveWorkflow ? "yes" : "no"}
+                    <Badge tone={workflow.requiresActiveWorkflow ? "ok" : "neutral"}>
+                      {workflow.requiresActiveWorkflow ? "Yes" : "Only when you ask"}
                     </Badge>
                   </td>
                   <td>

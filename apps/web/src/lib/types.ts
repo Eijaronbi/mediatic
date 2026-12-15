@@ -73,7 +73,68 @@ export interface TenantSummary {
 export interface MeResponse {
   user: { id: string; email: string };
   tenants: TenantSummary[];
+  isSiteAdmin?: boolean;
 }
+
+export interface SiteContentResponse {
+  content: Record<string, string>;
+}
+
+export interface ChannelDescriptor {
+  id: string;
+  label: string;
+  blurb: string;
+  provider: string;
+  platform: string;
+  canPublish: boolean;
+}
+
+export interface SiteChannelsResponse {
+  channels: ChannelDescriptor[];
+}
+
+export interface SiteConnectorsResponse {
+  enabled: { providers: string[]; channels: string[] };
+  channels: Array<ChannelDescriptor & { enabled: boolean; providerEnabled: boolean }>;
+}
+
+export interface ContentItem {
+  id: string;
+  title: string;
+  body: string;
+  objective: string;
+  status: string;
+  platforms: string[];
+  scheduled_at: string | null;
+  published_at: string | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ContentListResponse {
+  items: ContentItem[];
+}
+
+export interface MediaAsset {
+  id: string;
+  storage_path: string;
+  mime_type: string;
+  size_bytes: number | null;
+  provider: string | null;
+  model: string | null;
+  prompt: string | null;
+  width: number | null;
+  height: number | null;
+  duration_seconds: number | null;
+  created_at: string;
+}
+
+export interface MediaAssetListResponse {
+  assets: MediaAsset[];
+}
+
+
 
 export interface TenantResponse {
   tenant: {
@@ -149,4 +210,32 @@ export interface HealthResponse {
 export interface ReadyResponse {
   ready: boolean;
   checks: Record<string, { ok: boolean; detail?: string }>;
+}
+
+export interface PipelineStage {
+  key: string;
+  agentKey: string;
+  runId: string;
+  status: string;
+  summary: string;
+  contentItemIds: string[];
+}
+
+export interface PipelineApproval {
+  id: string;
+  kind: string;
+  title: string;
+  createdAt: string;
+}
+
+export interface PipelineResult {
+  pipelineId: string;
+  status: "waiting_for_owner" | "finished" | "failed" | string;
+  summary: string;
+  stages: PipelineStage[];
+  pendingApprovals: PipelineApproval[];
+}
+
+export interface PipelineResponse {
+  pipeline: PipelineResult;
 }

@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { useClerk } from "@clerk/react";
 import { navigate } from "../hooks/useHashPath";
 import { getSupabase } from "../lib/supabase";
-import { getConfig, isAuthConfigured } from "../lib/config";
+import { isAuthConfigured } from "../lib/config";
 import { isClerkConfigured } from "../lib/clerk";
 import { Field } from "../components/ui";
 import { ArrowIcon } from "../components/icons";
@@ -141,7 +141,6 @@ function PasswordSignIn(): JSX.Element {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const demoAccount = getConfig().demoAccount;
 
   const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
@@ -187,27 +186,6 @@ function PasswordSignIn(): JSX.Element {
         <div className="notice notice--bad">
           <span>Sign-in failed</span>
           <span>{error}</span>
-        </div>
-      ) : null}
-
-      {demoAccount ? (
-        <div className="notice notice--info">
-          <span>Demo account</span>
-          <span>
-            This deployment publishes a demo operator:{" "}
-            <code className="mono">{demoAccount.email}</code> /{" "}
-            <code className="mono">{demoAccount.password}</code>
-          </span>
-          <button
-            type="button"
-            className="btn btn--ghost btn--small"
-            onClick={() => {
-              setEmail(demoAccount.email);
-              setPassword(demoAccount.password);
-            }}
-          >
-            Fill the demo account
-          </button>
         </div>
       ) : null}
 

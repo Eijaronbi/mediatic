@@ -1,22 +1,7 @@
 import { useApi } from "../hooks/useApi";
-import type { AgentCatalog, IntegrationCatalog } from "../lib/types";
+import type { AgentCatalog, SiteChannelsResponse } from "../lib/types";
 import { Badge, EmptyState, ErrorNotice, LoadingState } from "../components/ui";
-
-function tierTone(tier: string): "accent" | "info" | "neutral" {
-  if (tier === "direct") return "accent";
-  if (tier === "aggregator") return "info";
-  return "neutral";
-}
-
-function verificationTone(status: string): "ok" | "warn" {
-  return status === "verified" ? "ok" : "warn";
-}
-
-function statusTone(status: string): "ok" | "warn" | "neutral" {
-  if (status === "production") return "ok";
-  if (status === "foundation") return "warn";
-  return "neutral";
-}
+import { useSiteText } from "./content";
 
 const ROLE_BY_KIND: Record<string, string> = {
   strategist: "Plans the campaigns and keeps everything pointed at one goal",
@@ -31,21 +16,16 @@ const ROLE_BY_KIND: Record<string, string> = {
 
 export function AgentRoster(): JSX.Element {
   const catalog = useApi<AgentCatalog>("/v1/agents");
+  const text = useSiteText();
 
   return (
     <section className="section section--ruled" id="agents">
       <div className="section__head reveal">
         <div>
-          <span className="eyebrow">Your team</span>
-          <h2 className="section__title">
-            Specialists, not a black box with a chat window.
-          </h2>
+          <span className="eyebrow">{text("registry.eyebrow")}</span>
+          <h2 className="section__title">{text("registry.title")}</h2>
         </div>
-        <p className="section__lede">
-          Each agent has one job, a clear list of what it may do, and its own instructions that
-          you can rewrite in the console. When an agent needs something outside its job, it asks
-          for a decision instead of guessing.
-        </p>
+        <p className="section__lede">{text("registry.lede")}</p>
       </div>
 
       {catalog.loading ? <LoadingState label="Loading your team" /> : null}
@@ -70,10 +50,7 @@ export function AgentRoster(): JSX.Element {
                 </Badge>
               </div>
               <div className="roster__tools">
-                {agent.tools.length > 0 ? agent.tools.join(" · ") : "no tools"}
-              </div>
-              <div>
-                <Badge tone={statusTone(agent.implementationStatus)}>{agent.implementationStatus}</Badge>
+                {agent.tools.length > 0 ? agent.tools.join(" · ") : "writes and reports only"}
               </div>
             </article>
           ))}
@@ -84,48 +61,34 @@ export function AgentRoster(): JSX.Element {
 }
 
 export function IntegrationWall(): JSX.Element {
-  const catalog = useApi<IntegrationCatalog>("/v1/integrations/catalog");
+  const channels = useApi<SiteChannelsResponse>("/v1/site/channels");
+  const text = useSiteText();
 
   return (
     <section className="section section--ruled" id="integrations">
       <div className="section__head reveal">
         <div>
-          <span className="eyebrow">Channels</span>
-          <h2 className="section__title">
-            Connect the channels you already advertise on.
-          </h2>
+          <span className="eyebrow">{text("channels.eyebrow")}</span>
+          <h2 className="section__title">{text("channels.title")}</h2>
         </div>
-        <p className="section__lede">
-          We talk to each platform directly, so your campaigns, your permissions and your
-          billing stay exactly where they are. Where a channel is only reachable through an
-          aggregator, we say so plainly instead of pretending it is native.
-        </p>
+        <p className="section__lede">{text("channels.lede")}</p>
       </div>
 
-      {catalog.loading ? <LoadingState label="Loading the channels you can connect" /> : null}
-      {catalog.error ? <ErrorNotice message={catalog.error} /> : null}
+      {channels.loading ? <LoadingState label="Loading the channels you can connect" /> : null}
+      {channels.error ? <ErrorNotice message={channels.error} /> : null}
+      {channels.data && channels.data.channels.length === 0 ? (
+        <EmptyState message="New channels are being switched on. Check back soon." />
+      ) : null}
 
-      {catalog.data ? (
+      {channels.data ? (
         <div className="integrations reveal">
-          {catalog.data.providers.map((provider) => (
-            <article className="integration" key={provider.provider}>
+          {channels.data.channels.map((channel) => (
+            <article className="integration" key={channel.id}>
               <div className="integration__head">
-                <span className="integration__name">{provider.displayName}</span>
-                <Badge tone={tierTone(provider.tier)}>
-                  {provider.tier === "direct" ? "direct" : provider.tier}
-                </Badge>
+                <span className="integration__name">{channel.label}</span>
+                <Badge tone="accent">{channel.canPublish ? "post and publish" : "ads and results"}</Badge>
               </div>
-              <div className="integration__platforms">{provider.platforms.join(" · ")}</div>
-              <div className="row">
-                <Badge tone={verificationTone(provider.verificationStatus)}>
-                  {provider.verificationStatus === "verified"
-                    ? "ready to use"
-                    : "needs your API keys"}
-                </Badge>
-                <span className="faint mono">
-                  {provider.capabilities.length} things it can do
-                </span>
-              </div>
+              <div className="integration__platforms">{channel.blurb}</div>
             </article>
           ))}
         </div>

@@ -207,3 +207,164 @@ export function roleName(role: string | null | undefined): string {
       return role ?? "";
   }
 }
+
+const PROVIDER_NAMES: Record<string, string> = {
+  meta: "Meta (Facebook and Instagram)",
+  google: "Google Ads",
+  youtube: "YouTube",
+  tiktok: "TikTok",
+  linkedin: "LinkedIn",
+  x: "X",
+  pinterest: "Pinterest",
+  reddit: "Reddit",
+  snapchat: "Snapchat",
+  whatsapp: "WhatsApp",
+  ayrshare: "Ayrshare",
+  "upload-post": "Upload-Post",
+  nango: "Nango",
+};
+
+/** The friendly name of the service behind a channel. */
+export function providerName(provider: string | null | undefined): string {
+  if (!provider) return "";
+  const key = provider.toLowerCase();
+  return PROVIDER_NAMES[key] ?? channelName(provider);
+}
+
+const CAPABILITY_NAMES: Record<string, string> = {
+  publish_post: "Publish posts",
+  publish_media: "Publish photos and videos",
+  publish_video: "Publish videos",
+  publish_bulk: "Publish in bulk",
+  create_campaign: "Create campaigns",
+  update_budget: "Change budgets",
+  pause_campaign: "Pause campaigns",
+  read_analytics: "Read performance",
+  read_content: "Read what is already published",
+  read_page_posts: "Read your Facebook posts",
+  oauth_connect: "Connect your account",
+  proxy_request: "Send requests on your behalf",
+  list_connections: "List connected accounts",
+  list_profiles: "List your profiles",
+  post_history: "See what was published",
+  post_analytics: "See how posts performed",
+  comments: "Read and reply to comments",
+  meta_boost_post: "Boost a post",
+  google_search_campaign_create: "Create search campaigns",
+  update_campaign: "Change a campaign",
+  resume_campaign: "Resume a campaign",
+  list_campaigns: "Read your campaigns",
+  list_ads: "Read your ads",
+  get_insights: "Read performance",
+  create_ad: "Create an ad",
+  upload_media: "Upload a file",
+  delete_post: "Delete a post",
+};
+
+/** What a channel can do, in words a customer understands. */
+export function capabilityName(capability: string): string {
+  const key = capability.toLowerCase();
+  return CAPABILITY_NAMES[key] ?? humanize(capability.replace(/[._]/g, "_"));
+}
+
+/** The friendly name of a tier. */
+
+/** The friendly name of a plan. */
+export function planName(plan: string | null | undefined): string {
+  switch (plan) {
+    case "free":
+      return "Free";
+    case "starter":
+      return "Starter";
+    case "growth":
+      return "Growth";
+    case "enterprise":
+      return "Enterprise";
+    default:
+      return plan ?? "";
+  }
+}
+
+/** The friendly name of a service state. */
+
+/** The friendly name of a piece of content's state. */
+export function contentStateName(status: string | null | undefined): string {
+  switch (status) {
+    case "draft":
+      return "Being written";
+    case "in_review":
+      return "Waiting for you";
+    case "approved":
+      return "Approved";
+    case "scheduled":
+      return "Ready to go out";
+    case "published":
+      return "Published";
+    case "failed":
+      return "Did not go out";
+    default:
+      return statusName(status ?? "");
+  }
+}
+
+const SKILL_NAMES: Record<string, string> = {
+  "business strategist": "Business strategy",
+  "trend researcher": "Trend research",
+  "pricing analyst": "Pricing",
+  "content creator": "Content creation",
+  "mediatic content creation": "Videos and adverts",
+  "paid media specialist": "Paid media",
+  "performance analyst": "Performance",
+  "campaign optimizer": "Campaign care",
+  "business competitor researcher": "Market research",
+  "creative generator": "Creative work",
+  "social media strategist": "Social media",
+};
+
+/** The friendly name of a skill an agent brings. */
+export function skillName(skill: string): string {
+  const key = skill.replace(/[-_]+/g, " ").trim().toLowerCase();
+  return SKILL_NAMES[key] ?? humanize(key);
+}
+
+/** The friendly name of a content format. */
+export function contentFormatName(format: string | null | undefined): string {
+  switch ((format ?? "").toLowerCase()) {
+    case "post":
+      return "Post";
+    case "story":
+      return "Story";
+    case "reel":
+      return "Reel";
+    case "video":
+      return "Video";
+    case "carousel":
+      return "Carousel";
+    case "image":
+      return "Image";
+    default:
+      return "";
+  }
+}
+
+const PIPELINE_STAGE_NAMES: Record<string, string> = {
+  plan: "The plan",
+  research: "The research",
+  copy: "The words",
+  creative: "The pictures and video",
+  publish: "Publishing",
+  results: "The results",
+};
+
+/** The name of a pipeline stage, in plain words. */
+export function pipelineStageName(key: string): string {
+  return PIPELINE_STAGE_NAMES[key] ?? "A step";
+}
+
+/** The state of a pipeline, in plain words. */
+export function pipelineStateName(status: string): string {
+  if (status === "waiting_for_owner") return "Waiting for you";
+  if (status === "finished") return "Finished";
+  if (status === "failed") return "Did not finish";
+  return "Working";
+}

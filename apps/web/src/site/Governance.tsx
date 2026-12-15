@@ -1,6 +1,7 @@
 import { navigate } from "../hooks/useHashPath";
 import { ArrowIcon } from "../components/icons";
 import { Logo } from "../components/ui";
+import { useSiteText } from "./content";
 
 const FAQ: Array<{ question: string; answer: string }> = [
   {
@@ -36,20 +37,16 @@ const FAQ: Array<{ question: string; answer: string }> = [
 ];
 
 export function Pricing(): JSX.Element {
+  const text = useSiteText();
+
   return (
     <section className="section section--ruled" id="pricing">
       <div className="section__head reveal">
         <div>
-          <span className="eyebrow">Cost</span>
-          <h2 className="section__title">
-            One flat price per business. Never a percentage of your ad spend.
-          </h2>
+          <span className="eyebrow">{text("pricing.eyebrow")}</span>
+          <h2 className="section__title">{text("pricing.title")}</h2>
         </div>
-        <p className="section__lede">
-          Your media budget never passes through us: money moves from your ad account straight to
-          Meta, Google and the rest. We charge for running the layer that does the work — and
-          while we build with early users, that is free.
-        </p>
+        <p className="section__lede">{text("pricing.lede")}</p>
       </div>
 
       <div className="pricing reveal">
@@ -104,12 +101,14 @@ export function Pricing(): JSX.Element {
 }
 
 export function Faq(): JSX.Element {
+  const text = useSiteText();
+
   return (
     <section className="section section--ruled" id="faq">
       <div className="section__head reveal">
         <div>
-          <span className="eyebrow">Questions</span>
-          <h2 className="section__title">The things people ask us first.</h2>
+          <span className="eyebrow">{text("faq.eyebrow")}</span>
+          <h2 className="section__title">{text("faq.title")}</h2>
         </div>
       </div>
 
@@ -126,16 +125,18 @@ export function Faq(): JSX.Element {
 }
 
 export function CallToAction(): JSX.Element {
+  const text = useSiteText();
+
   return (
     <section className="cta">
       <div className="cta__inner reveal">
-        <h2 className="cta__title">Bring one campaign. Watch it travel end to end.</h2>
+        <h2 className="cta__title">{text("cta.title")}</h2>
         <div className="row">
           <button type="button" className="btn btn--accent" onClick={() => navigate("/console/overview")}>
-            Start free <ArrowIcon />
+            {text("cta.primary")} <ArrowIcon />
           </button>
           <button type="button" className="btn" onClick={() => navigate("/console/signin")}>
-            Sign in
+            {text("cta.secondary")}
           </button>
         </div>
       </div>
@@ -144,15 +145,14 @@ export function CallToAction(): JSX.Element {
 }
 
 export function Footer(): JSX.Element {
+  const text = useSiteText();
+
   return (
     <footer className="footer">
       <div className="footer__inner">
         <div>
           <Logo />
-          <p className="footer__blurb">
-            AI agents that run your ads: research, creative, publishing, media buying and
-            reporting, with you approving every important step.
-          </p>
+          <p className="footer__blurb">{text("footer.blurb")}</p>
         </div>
         <div className="footer__col">
           <h4>How it works</h4>

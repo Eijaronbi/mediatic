@@ -16,7 +16,15 @@ import type {
   Workspace,
 } from "../lib/types";
 import { Badge, Card, EmptyState, ErrorNotice, Field, LoadingState, Stat, StatusDot } from "../components/ui";
-import { actionName, channelName, statusName, timeAgo } from "../lib/labels";
+import {
+  actionName,
+  approvalCopy,
+  channelName,
+  planName,
+  roleName,
+  statusName,
+  timeAgo,
+} from "../lib/labels";
 
 export function Overview(): JSX.Element {
   const { token, tenant, tenants, reload } = useConsole();
@@ -123,7 +131,7 @@ export function Overview(): JSX.Element {
               value={brief}
               onChange={(event) => setBrief(event.target.value)}
               rows={3}
-              placeholder="Plan this week's posts for our new collection and tell me which one to boost"
+              placeholder="Three posts for next week about our new collection, and a review of last week"
             />
           </Field>
           <div className="row">
@@ -135,7 +143,7 @@ export function Overview(): JSX.Element {
               {busy ? "Starting…" : "Start"}
             </button>
             {[
-              "Plan this week's content",
+              "Plan next week's content",
               "Review last week's numbers",
               "Find new audiences for us",
             ].map((suggestion) => (
@@ -161,7 +169,7 @@ export function Overview(): JSX.Element {
         <Stat
           value={connections.data?.connections.length ?? "—"}
           label="Channels connected"
-          hint={providers.data ? `${providers.data.providers.length} channels supported` : undefined}
+          hint={providers.data ? `${providers.data.providers.length} channels you can use` : undefined}
         />
         <Stat
           value={pendingApprovals}
@@ -175,7 +183,15 @@ export function Overview(): JSX.Element {
         />
       </div>
 
-      <Card title="Getting started" subtitle="Four steps to your first result. Pick one to go there.">
+      <Card
+        title="Getting started"
+        subtitle="Four steps to your first result. Pick one to go there."
+        actions={
+          <button type="button" className="btn btn--small" onClick={() => navigate("/console/guide")}>
+            Full walkthrough
+          </button>
+        }
+      >
         <ol className="checklist">
           {steps.map((step) => (
             <li key={step.label}>
@@ -208,20 +224,20 @@ export function Overview(): JSX.Element {
               <div className="status-row">
                 <StatusDot state={health.data?.status === "ok" ? "ok" : "bad"} />
                 <span className="status-row__label">Your team</span>
-                <span className="status-row__value">{health.data?.status ?? "unreachable"}</span>
+                <span className="status-row__value">{health.data?.status === "ok" ? "Working" : "Not working"}</span>
               </div>
               <div className="status-row">
                 <StatusDot state={ready.data?.checks.database?.ok ? "ok" : "bad"} />
                 <span className="status-row__label">Your records</span>
                 <span className="status-row__value">
-                  {ready.data?.checks.database?.detail ?? (ready.data?.checks.database?.ok ? "ready" : "down")}
+                  {ready.data?.checks.database ? (ready.data.checks.database.ok ? "Working" : "Not working") : "Not known yet"}
                 </span>
               </div>
               <div className="status-row">
                 <StatusDot state={ready.data?.checks.n8n?.ok ? "ok" : "warn"} />
                 <span className="status-row__label">Scheduled work</span>
                 <span className="status-row__value">
-                  {ready.data?.checks.n8n?.ok ? "ready" : (ready.data?.checks.n8n?.detail ?? "unknown")}
+                  {ready.data?.checks.n8n ? (ready.data.checks.n8n.ok ? "Working" : "Not working") : "Not known yet"}
                 </span>
               </div>
               <div className="status-row">
@@ -284,15 +300,15 @@ export function Overview(): JSX.Element {
                 <dt>Short link</dt>
                 <dd className="mono">{tenantRecord.data?.tenant.slug ?? tenant?.slug ?? "—"}</dd>
                 <dt>Plan</dt>
-                <dd>{tenantRecord.data?.tenant.plan ?? "—"}</dd>
+                <dd>{planName(tenantRecord.data?.tenant.plan) || "—"}</dd>
                 <dt>Status</dt>
                 <dd>
                   <Badge tone={tenantRecord.data?.tenant.status === "active" ? "ok" : "warn"}>
-                    {tenantRecord.data?.tenant.status ?? "unknown"}
+                    {tenantRecord.data?.tenant.status === "active" ? "Active" : "Not active yet"}
                   </Badge>
                 </dd>
                 <dt>Your access</dt>
-                <dd>{tenant?.role ?? "—"}</dd>
+                <dd>{roleName(tenant?.role) || "—"}</dd>
               </dl>
             </Card>
           )}
@@ -316,8 +332,8 @@ export function Overview(): JSX.Element {
                   {workspaces.data.workspaces.map((workspace) => (
                     <tr key={workspace.id}>
                       <td>{workspace.name}</td>
-                      <td className="muted mono">{workspace.timezone}</td>
-                      <td className="muted mono">{workspace.default_currency}</td>
+                      <td className="muted">Time zone</td>
+                      <td className="muted">Money in {workspace.default_currency}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -343,13 +359,13 @@ export function Overview(): JSX.Element {
                 <tbody>
                   {approvals.data.approvals.slice(0, 6).map((approval) => (
                     <tr key={approval.id}>
-                      <td>{approval.kind}</td>
+                      <td>{approvalCopy(approval.kind, approval.payload).title}</td>
                       <td>
                         <Badge tone={approval.status === "pending" ? "warn" : approval.status === "approved" ? "ok" : "bad"}>
-                          {approval.status}
+                          {statusName(approval.status)}
                         </Badge>
                       </td>
-                      <td className="muted mono">{new Date(approval.created_at).toLocaleString()}</td>
+                      <td className="muted">{timeAgo(approval.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -396,14 +412,14 @@ function CreateTenant({ token, onCreated }: { token: string; onCreated: () => vo
             required
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Northwind Media"
+            placeholder="the name your customers know you by"
           />
         </Field>
         <Field label="Short link (optional)">
           <input
             value={slug}
             onChange={(event) => setSlug(event.target.value)}
-            placeholder="northwind-media"
+            placeholder="a short name for your address"
           />
         </Field>
         <button type="submit" className="btn btn--primary" disabled={busy || name.length < 2}>
