@@ -711,7 +711,7 @@
   margin: 0 auto;
   padding: 56px var(--gutter) 40px;
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr));
   gap: 40px;
 }
 

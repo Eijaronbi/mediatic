@@ -4,6 +4,7 @@ import { useHashPath } from "./hooks/useHashPath";
 import { useAuth } from "./hooks/useAuth";
 import { useTheme } from "./hooks/useTheme";
 import { Landing } from "./site/Landing";
+import { DataDeletion, PrivacyPolicy, Terms } from "./site/legal/pages";
 import { Console } from "./app/Console";
 import { SignIn } from "./app/SignIn";
 import {
@@ -20,13 +21,28 @@ import { ErrorNotice, LoadingState } from "./components/ui";
 /** How often the Mediatic session is renewed while the tab stays open. */
 const RENEW_EVERY_MS = 45 * 60 * 1000;
 
+const LEGAL_ROUTES: Record<string, JSX.Element> = {
+  "/privacy-policy": <PrivacyPolicy />,
+  "/terms": <Terms />,
+  "/data-deletion": <DataDeletion />,
+};
+
 export function App(): JSX.Element {
   const path = useHashPath();
   useTheme();
 
   const consoleRoute = path.startsWith("/console");
 
-  if (!consoleRoute) return <Landing />;
+  if (!consoleRoute) {
+    const legalPage = LEGAL_ROUTES[path];
+    if (legalPage) return legalPage;
+
+    const browserPath = window.location.pathname.replace(/\/+$/, "");
+    const legalPath = Object.keys(LEGAL_ROUTES).find((route) => browserPath === route);
+    if (legalPath) return LEGAL_ROUTES[legalPath] as JSX.Element;
+
+    return <Landing />;
+  }
 
   return isClerkConfigured() ? <ClerkConsole /> : <PasswordConsole />;
 }

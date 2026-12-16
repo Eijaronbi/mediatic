@@ -201,6 +201,20 @@ export function Footer(): JSX.Element {
             </li>
           </ul>
         </div>
+        <div className="footer__col">
+          <h4>Legal</h4>
+          <ul>
+            <li>
+              <a href="/privacy-policy/">Privacy Policy</a>
+            </li>
+            <li>
+              <a href="/terms/">Terms of Service</a>
+            </li>
+            <li>
+              <a href="/data-deletion/">Data Deletion Instructions</a>
+            </li>
+          </ul>
+        </div>
       </div>
       <div className="footer__base">
         <span>© 2026 mediatic</span>

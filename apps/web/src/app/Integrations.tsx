@@ -74,9 +74,10 @@ export function Integrations(): JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [busyProvider, setBusyProvider] = useState<string | null>(null);
   const [actionNotices, setActionNotices] = useState<Record<string, Notice>>({});
-  const [busyAction, setBusyAction] = useState<{ id: string; action: "verify" | "refresh" } | null>(
-    null,
-  );
+  const [busyAction, setBusyAction] = useState<{
+    id: string;
+    action: "verify" | "refresh" | "disconnect";
+  } | null>(null);
   const [manualProvider, setManualProvider] = useState("");
   const [manualAccount, setManualAccount] = useState("");
   const [manualKey, setManualKey] = useState("");
@@ -278,6 +279,46 @@ export function Integrations(): JSX.Element {
     }
   };
 
+  /**
+   * Removes the connection.
+   *
+   * The stored access token goes with it, so the agents cannot reach the
+   * account from that moment on.
+   */
+  const runDisconnect = async (connection: IntegrationConnection): Promise<void> => {
+    if (!tenantId) return;
+
+    setBusyAction({ id: connection.id, action: "disconnect" });
+    clearActionNotice(connection.id);
+
+    try {
+      await apiRequest(`/v1/tenants/${tenantId}/integrations/${connection.id}`, {
+        method: "DELETE",
+        token,
+      });
+      setActionNotices((current) => ({
+        ...current,
+        [connection.id]: {
+          tone: "ok",
+          label: "Disconnected",
+          message: "We deleted the access we held. Your content on the channel stays there.",
+        },
+      }));
+      connections.reload();
+    } catch (cause) {
+      setActionNotices((current) => ({
+        ...current,
+        [connection.id]: {
+          tone: "bad",
+          label: "Could not disconnect",
+          message: cause instanceof Error ? cause.message : "We could not remove this connection.",
+        },
+      }));
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const keyProviders = providers.filter((entry) => entry.authStrategy === "api_key");
 
   return (
@@ -400,6 +441,17 @@ export function Integrations(): JSX.Element {
                             {refreshing ? "Renewing…" : "Renew access"}
                           </button>
                         ) : null}
+                        <button
+                          type="button"
+                          className="btn btn--small"
+                          disabled={busyAction !== null}
+                          onClick={() => void runDisconnect(connection)}
+                        >
+                          {busyAction?.id === connection.id &&
+                          busyAction.action === "disconnect"
+                            ? "Disconnecting…"
+                            : "Disconnect"}
+                        </button>
                         {!checkable && !refreshable ? <span className="muted">—</span> : null}
                       </div>
                       {actionNotice ? (
