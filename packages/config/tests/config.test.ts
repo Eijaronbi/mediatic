@@ -29,6 +29,31 @@ describe("configuration", () => {
     ).toThrow(/LOG_PRETTY/);
   });
 
+  it("refuses development-only settings in production", () => {
+    const production: NodeJS.ProcessEnv = {
+      ...validEnv,
+      APP_ENV: "production",
+      ENCRYPTION_KEY: Buffer.alloc(32).toString("base64"),
+      N8N_API_KEY: "n8n-key",
+      METRICS_AUTH_TOKEN: "metrics-token",
+    };
+
+    expect(() => loadConfig(production)).not.toThrow();
+    expect(() => loadConfig({ ...production, DEV_USER_EMAIL: "operator@mediatic.local" })).toThrow(
+      /DEV_USER_EMAIL must not be set in production/,
+    );
+    expect(() => loadConfig({ ...production, SEED_DEV_DATA: "true" })).toThrow(
+      /SEED_DEV_DATA must not be set in production/,
+    );
+    expect(() => loadConfig({ ...production, DEV_USER_PASSWORD: "" })).not.toThrow();
+  });
+
+  it("allows development-only settings outside production", () => {
+    expect(() =>
+      loadConfig({ ...validEnv, DEV_USER_EMAIL: "operator@mediatic.local", SEED_DEV_DATA: "true" }),
+    ).not.toThrow();
+  });
+
   it("validates the encryption key length", () => {
     expect(() =>
       loadConfig({ ...validEnv, ENCRYPTION_KEY: Buffer.alloc(16).toString("base64") }),

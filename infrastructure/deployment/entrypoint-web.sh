@@ -15,16 +15,6 @@ API_BASE_URL="${PUBLIC_API_BASE_URL:-/api}"
 SUPABASE_URL="${PUBLIC_SUPABASE_URL:-}"
 SUPABASE_ANON_KEY="${PUBLIC_SUPABASE_ANON_KEY:-}"
 CLERK_PUBLISHABLE_KEY="${PUBLIC_CLERK_PUBLISHABLE_KEY:-}"
-DEMO_EMAIL="${PUBLIC_DEMO_ACCOUNT_EMAIL:-}"
-DEMO_PASSWORD="${PUBLIC_DEMO_ACCOUNT_PASSWORD:-}"
-
-# A demo account is published only when the deployment names one. A production
-# deployment leaves both values empty and the sign-in screen shows nothing.
-if [ -n "$DEMO_EMAIL" ] && [ -n "$DEMO_PASSWORD" ]; then
-  DEMO_BLOCK="\"demoAccount\": { \"email\": \"${DEMO_EMAIL}\", \"password\": \"${DEMO_PASSWORD}\" }"
-else
-  DEMO_BLOCK="\"demoAccount\": null"
-fi
 
 cat > "$TARGET" <<EOF
 {
@@ -33,7 +23,7 @@ cat > "$TARGET" <<EOF
   "supabaseAnonKey": "${SUPABASE_ANON_KEY}",
   "clerkPublishableKey": "${CLERK_PUBLISHABLE_KEY}",
   "theme": "system",
-  ${DEMO_BLOCK}
+  "demoAccount": null
 }
 EOF
 

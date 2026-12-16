@@ -6,6 +6,8 @@ import { z } from "zod";
 export const APP_ENVIRONMENTS = ["development", "staging", "production"] as const;
 export type AppEnvironment = (typeof APP_ENVIRONMENTS)[number];
 
+const DEVELOPMENT_ONLY_KEYS = ["DEV_USER_ID", "DEV_USER_EMAIL", "DEV_USER_PASSWORD", "SEED_DEV_DATA"] as const;
+
 const booleanish = z
   .union([z.boolean(), z.string()])
   .transform((value) =>
@@ -490,6 +492,12 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       issues.push("REDIS_URL must be a valid redis connection string");
     }
     if (!raw.METRICS_AUTH_TOKEN) issues.push("METRICS_AUTH_TOKEN is required outside development");
+  }
+
+  if (appEnv === "production") {
+    for (const key of DEVELOPMENT_ONLY_KEYS) {
+      if (environment[key]?.trim()) issues.push(`${key} must not be set in production`);
+    }
   }
 
   if (raw.ENCRYPTION_KEY) {

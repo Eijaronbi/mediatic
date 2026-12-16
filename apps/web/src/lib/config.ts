@@ -5,7 +5,6 @@ export interface RuntimeConfig {
   /** Clerk publishable key. Identifies the sign-in application, holds no secret. */
   clerkPublishableKey: string;
   theme: "light" | "dark" | "system";
-  demoAccount: { email: string; password: string } | null;
 }
 
 export const DEFAULT_CONFIG: RuntimeConfig = {
@@ -14,7 +13,6 @@ export const DEFAULT_CONFIG: RuntimeConfig = {
   supabaseAnonKey: "",
   clerkPublishableKey: "",
   theme: "system",
-  demoAccount: null,
 };
 
 let current: RuntimeConfig = {
@@ -55,7 +53,6 @@ export async function loadRuntimeConfig(): Promise<RuntimeConfig> {
       supabaseAnonKey: payload.supabaseAnonKey || current.supabaseAnonKey,
       clerkPublishableKey: payload.clerkPublishableKey || current.clerkPublishableKey,
       theme: payload.theme || current.theme,
-      demoAccount: payload.demoAccount ?? current.demoAccount,
     };
   } catch {
     return current;

@@ -29,9 +29,6 @@ export default function handler(request: VercelRequest, response: VercelResponse
     return;
   }
 
-  const demoEmail = readEnv("PUBLIC_DEMO_ACCOUNT_EMAIL");
-  const demoPassword = readEnv("PUBLIC_DEMO_ACCOUNT_PASSWORD");
-
   response.status(200).json({
     apiBaseUrl: readEnv("PUBLIC_API_BASE_URL") || readEnv("VITE_API_BASE_URL"),
     supabaseUrl: readEnv("PUBLIC_SUPABASE_URL") || readEnv("VITE_SUPABASE_URL"),
@@ -39,6 +36,6 @@ export default function handler(request: VercelRequest, response: VercelResponse
     clerkPublishableKey:
       readEnv("PUBLIC_CLERK_PUBLISHABLE_KEY") || readEnv("VITE_CLERK_PUBLISHABLE_KEY"),
     theme: readEnv("PUBLIC_THEME") || "system",
-    demoAccount: demoEmail && demoPassword ? { email: demoEmail, password: demoPassword } : null,
+    demoAccount: null,
   });
 }

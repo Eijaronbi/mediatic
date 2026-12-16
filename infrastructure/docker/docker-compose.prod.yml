@@ -1,0 +1,29 @@
+# Production overlay. Use it on top of the base file:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# It forces the production environment name and empties every development-only
+# setting, even when the shared .env still carries them.
+
+x-production: &production
+  NODE_ENV: production
+  APP_ENV: production
+  DEV_USER_ID: ""
+  DEV_USER_EMAIL: ""
+  DEV_USER_PASSWORD: ""
+  SEED_DEV_DATA: ""
+
+services:
+  migrate:
+    environment:
+      APP_ENV: production
+      SEED_DEV_DATA: "false"
+
+  api:
+    environment: *production
+
+  worker:
+    environment: *production
+
+  media-worker:
+    environment: *production

@@ -68,6 +68,8 @@ services:
       PGUSER: ${POSTGRES_USER:-postgres}
       PGPASSWORD: ${POSTGRES_PASSWORD:-postgres}
       PGDATABASE: ${POSTGRES_DB:-mediatic}
+      APP_ENV: ${APP_ENV:-development}
+      SEED_DEV_DATA: ${SEED_DEV_DATA:-false}
     volumes:
       - ../../packages/database/testing/supabase_shim.sql:/schema/supabase_shim.sql:ro
       - ../../packages/database/migrations:/schema/migrations:ro
@@ -85,7 +87,11 @@ services:
           psql -v ON_ERROR_STOP=1 -q -f "$$file";
         done;
         psql -v ON_ERROR_STOP=1 -q -f /schema/local_grants.sql;
-        psql -v ON_ERROR_STOP=1 -q -f /schema/dev-seed.sql;
+        if [ "$${APP_ENV:-development}" != "production" ] && [ "$${SEED_DEV_DATA:-false}" = "true" ]; then
+          psql -v ON_ERROR_STOP=1 -q -f /schema/dev-seed.sql;
+        else
+          echo "skipping the local seed data";
+        fi;
         echo "database ready"
 
   # PostgREST is the SQL API that stands in for the Supabase REST layer. It
@@ -270,8 +276,6 @@ services:
       PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-/}
       PUBLIC_SUPABASE_ANON_KEY: ${PUBLIC_SUPABASE_ANON_KEY:-${SUPABASE_ANON_KEY:-}}
       PUBLIC_CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:-}
-      PUBLIC_DEMO_ACCOUNT_EMAIL: ${DEV_USER_EMAIL:-}
-      PUBLIC_DEMO_ACCOUNT_PASSWORD: ${DEV_USER_PASSWORD:-}
     ports:
       - "${WEB_PORT:-5173}:80"
     depends_on:

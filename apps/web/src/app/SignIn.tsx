@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { navigate } from "../hooks/useHashPath";
 import { getSupabase } from "../lib/supabase";
-import { getConfig, isAuthConfigured } from "../lib/config";
+import { isAuthConfigured } from "../lib/config";
 import { Field } from "../components/ui";
 import { ArrowIcon } from "../components/icons";
 
@@ -85,38 +85,6 @@ function PasswordSignIn(): JSX.Element {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  /**
-   * Signs in with the account the deployment published for a preview.
-   *
-   * A preview deployment publishes one account so a reviewer can look at the
-   * console without typing anything. A deployment that publishes no account
-   * never reaches this code, so the sign-in form is all a customer sees.
-   */
-  useEffect(() => {
-    const demo = getConfig().demoAccount;
-    if (!demo) return;
-
-    const client = getSupabase();
-    if (!client) return;
-
-    let active = true;
-
-    void client.auth.signInWithPassword({ email: demo.email, password: demo.password }).then(
-      ({ error: signInError }) => {
-        if (!active) return;
-        if (signInError) {
-          setError(describeSignInError(signInError.message));
-          return;
-        }
-        navigate("/console/overview");
-      },
-    );
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
