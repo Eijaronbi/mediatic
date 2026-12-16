@@ -1,0 +1,335 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Mediatic Production Readiness <noreply@mediatic.local>
+Date: Wed, 16 Dec 2026 00:00:00 +0000
+Subject: [PATCH 2/2] fix(prod): remove the demo account and development seed from production paths
+
+The Pages workflow, the web container entrypoint and the Vercel config
+function now always publish "demoAccount": null, and the console no longer
+signs in with a published demo account. The compose seed step runs only
+when SEED_DEV_DATA is true and APP_ENV is not production. A production
+overlay forces APP_ENV=production and empties DEV_USER_* and SEED_DEV_DATA,
+and loadConfig refuses to start in production when any of them is set.
+---
+diff --git a/.github/workflows/pages.yml b/.github/workflows/pages.yml
+--- a/.github/workflows/pages.yml
++++ b/.github/workflows/pages.yml
+@@ -52,8 +52,6 @@
+           SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+           CLERK_PUBLISHABLE_KEY: ${{ vars.PUBLIC_CLERK_PUBLISHABLE_KEY }}
+           THEME: ${{ vars.PUBLIC_THEME }}
+-          DEMO_EMAIL: ${{ vars.PUBLIC_DEMO_ACCOUNT_EMAIL }}
+-          DEMO_PASSWORD: ${{ vars.PUBLIC_DEMO_ACCOUNT_PASSWORD }}
+         run: |
+           cat > apps/web/dist/config.json <<EOF
+           {
+@@ -62,7 +60,7 @@
+             "supabaseAnonKey": "${SUPABASE_ANON_KEY}",
+             "clerkPublishableKey": "${CLERK_PUBLISHABLE_KEY}",
+             "theme": "${THEME:-system}",
+-            "demoAccount": $([ -n "${DEMO_EMAIL}" ] && echo "{\"email\": \"${DEMO_EMAIL}\", \"password\": \"${DEMO_PASSWORD}\"}" || echo null)
++            "demoAccount": null
+           }
+           EOF
+           cp apps/web/dist/index.html apps/web/dist/404.html
+diff --git a/apps/web/src/app/SignIn.tsx b/apps/web/src/app/SignIn.tsx
+--- a/apps/web/src/app/SignIn.tsx
++++ b/apps/web/src/app/SignIn.tsx
+@@ -1,8 +1,8 @@
+-import { useEffect, useState } from "react";
++import { useState } from "react";
+ import type { FormEvent } from "react";
+ import { navigate } from "../hooks/useHashPath";
+ import { getSupabase } from "../lib/supabase";
+-import { getConfig, isAuthConfigured } from "../lib/config";
++import { isAuthConfigured } from "../lib/config";
+ import { Field } from "../components/ui";
+ import { ArrowIcon } from "../components/icons";
+ 
+@@ -86,38 +86,6 @@
+   const [error, setError] = useState<string | null>(null);
+   const [busy, setBusy] = useState(false);
+ 
+-  /**
+-   * Signs in with the account the deployment published for a preview.
+-   *
+-   * A preview deployment publishes one account so a reviewer can look at the
+-   * console without typing anything. A deployment that publishes no account
+-   * never reaches this code, so the sign-in form is all a customer sees.
+-   */
+-  useEffect(() => {
+-    const demo = getConfig().demoAccount;
+-    if (!demo) return;
+-
+-    const client = getSupabase();
+-    if (!client) return;
+-
+-    let active = true;
+-
+-    void client.auth.signInWithPassword({ email: demo.email, password: demo.password }).then(
+-      ({ error: signInError }) => {
+-        if (!active) return;
+-        if (signInError) {
+-          setError(describeSignInError(signInError.message));
+-          return;
+-        }
+-        navigate("/console/overview");
+-      },
+-    );
+-
+-    return () => {
+-      active = false;
+-    };
+-  }, []);
+-
+   const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+     event.preventDefault();
+     const client = getSupabase();
+diff --git a/apps/web/src/lib/config.ts b/apps/web/src/lib/config.ts
+--- a/apps/web/src/lib/config.ts
++++ b/apps/web/src/lib/config.ts
+@@ -5,7 +5,6 @@
+   /** Clerk publishable key. Identifies the sign-in application, holds no secret. */
+   clerkPublishableKey: string;
+   theme: "light" | "dark" | "system";
+-  demoAccount: { email: string; password: string } | null;
+ }
+ 
+ export const DEFAULT_CONFIG: RuntimeConfig = {
+@@ -14,7 +13,6 @@
+   supabaseAnonKey: "",
+   clerkPublishableKey: "",
+   theme: "system",
+-  demoAccount: null,
+ };
+ 
+ let current: RuntimeConfig = {
+@@ -55,7 +53,6 @@
+       supabaseAnonKey: payload.supabaseAnonKey || current.supabaseAnonKey,
+       clerkPublishableKey: payload.clerkPublishableKey || current.clerkPublishableKey,
+       theme: payload.theme || current.theme,
+-      demoAccount: payload.demoAccount ?? current.demoAccount,
+     };
+   } catch {
+     return current;
+diff --git a/infrastructure/deployment/entrypoint-web.sh b/infrastructure/deployment/entrypoint-web.sh
+--- a/infrastructure/deployment/entrypoint-web.sh
++++ b/infrastructure/deployment/entrypoint-web.sh
+@@ -15,17 +15,7 @@
+ SUPABASE_URL="${PUBLIC_SUPABASE_URL:-}"
+ SUPABASE_ANON_KEY="${PUBLIC_SUPABASE_ANON_KEY:-}"
+ CLERK_PUBLISHABLE_KEY="${PUBLIC_CLERK_PUBLISHABLE_KEY:-}"
+-DEMO_EMAIL="${PUBLIC_DEMO_ACCOUNT_EMAIL:-}"
+-DEMO_PASSWORD="${PUBLIC_DEMO_ACCOUNT_PASSWORD:-}"
+ 
+-# A demo account is published only when the deployment names one. A production
+-# deployment leaves both values empty and the sign-in screen shows nothing.
+-if [ -n "$DEMO_EMAIL" ] && [ -n "$DEMO_PASSWORD" ]; then
+-  DEMO_BLOCK="\"demoAccount\": { \"email\": \"${DEMO_EMAIL}\", \"password\": \"${DEMO_PASSWORD}\" }"
+-else
+-  DEMO_BLOCK="\"demoAccount\": null"
+-fi
+-
+ cat > "$TARGET" <<EOF
+ {
+   "apiBaseUrl": "${API_BASE_URL}",
+@@ -33,7 +23,7 @@
+   "supabaseAnonKey": "${SUPABASE_ANON_KEY}",
+   "clerkPublishableKey": "${CLERK_PUBLISHABLE_KEY}",
+   "theme": "system",
+-  ${DEMO_BLOCK}
++  "demoAccount": null
+ }
+ EOF
+ 
+diff --git a/infrastructure/docker/web.env b/infrastructure/docker/web.env
+--- a/infrastructure/docker/web.env
++++ b/infrastructure/docker/web.env
+@@ -19,9 +19,3 @@
+ PUBLIC_API_BASE_URL=/api
+ PUBLIC_SUPABASE_URL=/
+ PUBLIC_SUPABASE_ANON_KEY=
+-
+-# The demo operator shown on the sign-in screen of a local or review stack.
+-# Leave both empty in a real deployment and the sign-in screen shows nothing.
+-# The compose file maps DEV_USER_EMAIL and DEV_USER_PASSWORD onto these.
+-PUBLIC_DEMO_ACCOUNT_EMAIL=
+-PUBLIC_DEMO_ACCOUNT_PASSWORD=
+diff --git a/infrastructure/docker/docker-compose.yml b/infrastructure/docker/docker-compose.yml
+--- a/infrastructure/docker/docker-compose.yml
++++ b/infrastructure/docker/docker-compose.yml
+@@ -68,6 +68,8 @@
+       PGUSER: ${POSTGRES_USER:-postgres}
+       PGPASSWORD: ${POSTGRES_PASSWORD:-postgres}
+       PGDATABASE: ${POSTGRES_DB:-mediatic}
++      APP_ENV: ${APP_ENV:-development}
++      SEED_DEV_DATA: ${SEED_DEV_DATA:-false}
+     volumes:
+       - ../../packages/database/testing/supabase_shim.sql:/schema/supabase_shim.sql:ro
+       - ../../packages/database/migrations:/schema/migrations:ro
+@@ -85,7 +87,11 @@
+           psql -v ON_ERROR_STOP=1 -q -f "$$file";
+         done;
+         psql -v ON_ERROR_STOP=1 -q -f /schema/local_grants.sql;
+-        psql -v ON_ERROR_STOP=1 -q -f /schema/dev-seed.sql;
++        if [ "$${APP_ENV:-development}" != "production" ] && [ "$${SEED_DEV_DATA:-false}" = "true" ]; then
++          psql -v ON_ERROR_STOP=1 -q -f /schema/dev-seed.sql;
++        else
++          echo "skipping the local seed data";
++        fi;
+         echo "database ready"
+ 
+   # PostgREST is the SQL API that stands in for the Supabase REST layer. It
+@@ -270,8 +276,6 @@
+       PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-/}
+       PUBLIC_SUPABASE_ANON_KEY: ${PUBLIC_SUPABASE_ANON_KEY:-${SUPABASE_ANON_KEY:-}}
+       PUBLIC_CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:-}
+-      PUBLIC_DEMO_ACCOUNT_EMAIL: ${DEV_USER_EMAIL:-}
+-      PUBLIC_DEMO_ACCOUNT_PASSWORD: ${DEV_USER_PASSWORD:-}
+     ports:
+       - "${WEB_PORT:-5173}:80"
+     depends_on:
+diff --git a/infrastructure/docker/docker-compose.prod.yml b/infrastructure/docker/docker-compose.prod.yml
+new file mode 100644
+--- /dev/null
++++ b/infrastructure/docker/docker-compose.prod.yml
+@@ -0,0 +1,29 @@
++# Production overlay. Use it on top of the base file:
++#
++#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
++#
++# It forces the production environment name and empties every development-only
++# setting, even when the shared .env still carries them.
++
++x-production: &production
++  NODE_ENV: production
++  APP_ENV: production
++  DEV_USER_ID: ""
++  DEV_USER_EMAIL: ""
++  DEV_USER_PASSWORD: ""
++  SEED_DEV_DATA: ""
++
++services:
++  migrate:
++    environment:
++      APP_ENV: production
++      SEED_DEV_DATA: "false"
++
++  api:
++    environment: *production
++
++  worker:
++    environment: *production
++
++  media-worker:
++    environment: *production
+diff --git a/api/config.ts b/api/config.ts
+--- a/api/config.ts
++++ b/api/config.ts
+@@ -29,9 +29,6 @@
+     return;
+   }
+ 
+-  const demoEmail = readEnv("PUBLIC_DEMO_ACCOUNT_EMAIL");
+-  const demoPassword = readEnv("PUBLIC_DEMO_ACCOUNT_PASSWORD");
+-
+   response.status(200).json({
+     apiBaseUrl: readEnv("PUBLIC_API_BASE_URL") || readEnv("VITE_API_BASE_URL"),
+     supabaseUrl: readEnv("PUBLIC_SUPABASE_URL") || readEnv("VITE_SUPABASE_URL"),
+@@ -39,6 +36,6 @@
+     clerkPublishableKey:
+       readEnv("PUBLIC_CLERK_PUBLISHABLE_KEY") || readEnv("VITE_CLERK_PUBLISHABLE_KEY"),
+     theme: readEnv("PUBLIC_THEME") || "system",
+-    demoAccount: demoEmail && demoPassword ? { email: demoEmail, password: demoPassword } : null,
++    demoAccount: null,
+   });
+ }
+diff --git a/deploy/env.example b/deploy/env.example
+--- a/deploy/env.example
++++ b/deploy/env.example
+@@ -5,10 +5,6 @@
+ PUBLIC_SUPABASE_ANON_KEY=
+ PUBLIC_THEME=system
+ 
+-# Optional: only for a demo deployment where the sign-in screen shows the credentials.
+-PUBLIC_DEMO_ACCOUNT_EMAIL=
+-PUBLIC_DEMO_ACCOUNT_PASSWORD=
+-
+ # ---------------------------------------------------------------- API deployment
+ # The API must accept the browser's origin or every call fails with a CORS error.
+ ALLOWED_ORIGINS=https://your-project.vercel.app
+diff --git a/.env.example b/.env.example
+--- a/.env.example
++++ b/.env.example
+@@ -62,6 +62,9 @@
+ # DEV_USER_ID=00000000-0000-4000-8000-000000000000
+ # DEV_USER_EMAIL=operator@mediatic.local
+ # DEV_USER_PASSWORD=
++# SEED_DEV_DATA=true
++# These four are for a local stack only. The API refuses to start when APP_ENV is
++# production and any of them is set.
+ # SUPABASE_URL=http://supabase-local:9999
+ 
+ # --- Redis (background jobs, queues, rate limiting) -------------------------
+diff --git a/packages/config/src/index.ts b/packages/config/src/index.ts
+--- a/packages/config/src/index.ts
++++ b/packages/config/src/index.ts
+@@ -6,6 +6,8 @@
+ export const APP_ENVIRONMENTS = ["development", "staging", "production"] as const;
+ export type AppEnvironment = (typeof APP_ENVIRONMENTS)[number];
+ 
++const DEVELOPMENT_ONLY_KEYS = ["DEV_USER_ID", "DEV_USER_EMAIL", "DEV_USER_PASSWORD", "SEED_DEV_DATA"] as const;
++
+ const booleanish = z
+   .union([z.boolean(), z.string()])
+   .transform((value) =>
+@@ -492,6 +494,12 @@
+     if (!raw.METRICS_AUTH_TOKEN) issues.push("METRICS_AUTH_TOKEN is required outside development");
+   }
+ 
++  if (appEnv === "production") {
++    for (const key of DEVELOPMENT_ONLY_KEYS) {
++      if (environment[key]?.trim()) issues.push(`${key} must not be set in production`);
++    }
++  }
++
+   if (raw.ENCRYPTION_KEY) {
+     const decoded = Buffer.from(raw.ENCRYPTION_KEY, "base64");
+     if (decoded.length !== 32) issues.push("ENCRYPTION_KEY must be 32 bytes base64 encoded");
+diff --git a/packages/config/tests/config.test.ts b/packages/config/tests/config.test.ts
+--- a/packages/config/tests/config.test.ts
++++ b/packages/config/tests/config.test.ts
+@@ -29,6 +29,31 @@
+     ).toThrow(/LOG_PRETTY/);
+   });
+ 
++  it("refuses development-only settings in production", () => {
++    const production: NodeJS.ProcessEnv = {
++      ...validEnv,
++      APP_ENV: "production",
++      ENCRYPTION_KEY: Buffer.alloc(32).toString("base64"),
++      N8N_API_KEY: "n8n-key",
++      METRICS_AUTH_TOKEN: "metrics-token",
++    };
++
++    expect(() => loadConfig(production)).not.toThrow();
++    expect(() => loadConfig({ ...production, DEV_USER_EMAIL: "operator@mediatic.local" })).toThrow(
++      /DEV_USER_EMAIL must not be set in production/,
++    );
++    expect(() => loadConfig({ ...production, SEED_DEV_DATA: "true" })).toThrow(
++      /SEED_DEV_DATA must not be set in production/,
++    );
++    expect(() => loadConfig({ ...production, DEV_USER_PASSWORD: "" })).not.toThrow();
++  });
++
++  it("allows development-only settings outside production", () => {
++    expect(() =>
++      loadConfig({ ...validEnv, DEV_USER_EMAIL: "operator@mediatic.local", SEED_DEV_DATA: "true" }),
++    ).not.toThrow();
++  });
++
+   it("validates the encryption key length", () => {
+     expect(() =>
+       loadConfig({ ...validEnv, ENCRYPTION_KEY: Buffer.alloc(16).toString("base64") }),
+-- 
+2.43.0
+

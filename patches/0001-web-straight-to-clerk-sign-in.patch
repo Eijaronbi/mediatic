@@ -1,0 +1,222 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Mediatic Production Readiness <noreply@mediatic.local>
+Date: Wed, 16 Dec 2026 00:00:00 +0000
+Subject: [PATCH 1/2] feat(web): open Clerk straight from the console route
+
+A signed-out person on the console route now goes directly to Clerk. The
+page shows only "Opening sign in…" while the provider opens, and the
+"Sign in to your workspace" panel is gone from the Clerk path. The password
+form stays only for deployments with no Clerk application.
+
+The gate decision is a pure function with a vitest test. No Google social
+connection is offered: the copy that mentioned it is removed.
+---
+diff --git a/apps/web/src/App.tsx b/apps/web/src/App.tsx
+--- a/apps/web/src/App.tsx
++++ b/apps/web/src/App.tsx
+@@ -7,6 +7,8 @@
+ import { DataDeletion, PrivacyPolicy, Terms } from "./site/legal/pages";
+ import { Console } from "./app/Console";
+ import { SignIn } from "./app/SignIn";
++import { useClerkAuthActions } from "./lib/auth-actions";
++import { decideConsoleGate } from "./lib/sign-in-gate";
+ import {
+   clearStoredSession,
+   describeSessionError,
+@@ -105,7 +107,13 @@
+     return () => window.clearTimeout(timer);
+   }, [clerk.isLoaded]);
+ 
+-  if (!clerk.isLoaded) {
++  const gate = decideConsoleGate({
++    isLoaded: clerk.isLoaded,
++    isSignedIn: clerk.isSignedIn === true,
++    hasSession: session !== null,
++  });
++
++  if (gate === "checking") {
+     return (
+       <div className="state" style={{ paddingTop: "40vh" }}>
+         {providerUnreachable ? (
+@@ -124,7 +132,7 @@
+     );
+   }
+ 
+-  if (!clerk.isSignedIn) return <SignIn />;
++  if (gate === "opening-sign-in") return <OpeningSignIn />;
+ 
+   if (!session) {
+     return (
+@@ -149,6 +157,37 @@
+ }
+ 
+ /**
++ * Opens the identity provider the moment a signed-out person reaches the console.
++ *
++ * Nothing is drawn between the console address and the provider's own form,
++ * only a neutral line while it opens.
++ */
++function OpeningSignIn(): JSX.Element {
++  const { open, problem } = useClerkAuthActions();
++
++  useEffect(() => {
++    open("signin");
++  }, [open]);
++
++  return (
++    <div className="state" style={{ paddingTop: "40vh" }}>
++      {problem ? (
++        <>
++          <ErrorNotice message={problem} />
++          <button type="button" className="btn btn--primary" onClick={() => open("signin")}>
++            Try again
++          </button>
++        </>
++      ) : (
++        <>
++          <span className="spinner" /> <span>Opening sign in…</span>
++        </>
++      )}
++    </div>
++  );
++}
++
++/**
+  * The console behind a plain email and password.
+  *
+  * It stays for deployments that have no Clerk application yet, so the console
+diff --git a/apps/web/src/app/SignIn.tsx b/apps/web/src/app/SignIn.tsx
+--- a/apps/web/src/app/SignIn.tsx
++++ b/apps/web/src/app/SignIn.tsx
+@@ -3,8 +3,6 @@
+ import { navigate } from "../hooks/useHashPath";
+ import { getSupabase } from "../lib/supabase";
+ import { getConfig, isAuthConfigured } from "../lib/config";
+-import { isClerkConfigured } from "../lib/clerk";
+-import { useClerkAuthActions } from "../lib/auth-actions";
+ import { Field } from "../components/ui";
+ import { ArrowIcon } from "../components/icons";
+ 
+@@ -70,58 +68,8 @@
+       </aside>
+ 
+       <div className="auth__form-wrap">
+-        {isClerkConfigured() ? <ClerkSignIn /> : <PasswordSignIn />}
+-      </div>
+-    </div>
+-  );
+-}
+-
+-/**
+- * Sign-in through Clerk.
+- *
+- * Clerk draws the form, so the browser never handles a password here. The
+- * panel explains what happens next in plain words, because a sign-in screen
+- * is the first thing a new customer reads.
+- */
+-function ClerkSignIn(): JSX.Element {
+-  const { open, pending, problem } = useClerkAuthActions();
+-
+-  useEffect(() => {
+-    open("signin");
+-  }, [open]);
+-
+-  return (
+-    <div className="auth__form">
+-      <div>
+-        <h2 className="auth__title">Sign in to your workspace</h2>
+-        <p className="muted" style={{ marginTop: "8px" }}>
+-          Continue with Google or GitHub, or have a one-time code sent to your email.
+-        </p>
+-      </div>
+-
+-      {problem ? (
+-        <div className="notice notice--bad">
+-          <span>Sign-in did not open</span>
+-          <span>{problem}</span>
+-        </div>
+-      ) : null}
+-
+-      <button type="button" className="btn btn--primary" onClick={() => open("signin")} disabled={pending !== null}>
+-        {pending ? "Opening sign in…" : "Open sign in"} <ArrowIcon />
+-      </button>
+-
+-      <div className="notice notice--info">
+-        <span>What happens next</span>
+-        <span>
+-          Clerk asks who you are. Continue with Google or GitHub, or have a one-time code sent to
+-          your email. Once you are in, Mediatic opens your business and you land on the home page,
+-          with everything your team has done waiting for you.
+-        </span>
++        <PasswordSignIn />
+       </div>
+-
+-      <button type="button" className="btn btn--ghost" onClick={() => navigate("/")}>
+-        Back to the product site
+-      </button>
+     </div>
+   );
+ }
+diff --git a/apps/web/src/lib/sign-in-gate.ts b/apps/web/src/lib/sign-in-gate.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/web/src/lib/sign-in-gate.ts
+@@ -0,0 +1,20 @@
++export type ConsoleGate = "checking" | "opening-sign-in" | "opening-workspace" | "console";
++
++export interface ConsoleGateInput {
++  isLoaded: boolean;
++  isSignedIn: boolean;
++  hasSession: boolean;
++}
++
++/**
++ * Decides what the console route shows before the console itself.
++ *
++ * A signed-out person goes straight to the identity provider, so there is no
++ * panel of our own between the console address and the sign-in form.
++ */
++export function decideConsoleGate(input: ConsoleGateInput): ConsoleGate {
++  if (!input.isLoaded) return "checking";
++  if (!input.isSignedIn) return "opening-sign-in";
++  if (!input.hasSession) return "opening-workspace";
++  return "console";
++}
+diff --git a/apps/web/tests/sign-in-gate.test.ts b/apps/web/tests/sign-in-gate.test.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/web/tests/sign-in-gate.test.ts
+@@ -0,0 +1,30 @@
++import { describe, expect, it } from "vitest";
++import { decideConsoleGate } from "../src/lib/sign-in-gate";
++
++describe("console gate", () => {
++  it("waits while the identity provider loads", () => {
++    expect(decideConsoleGate({ isLoaded: false, isSignedIn: false, hasSession: false })).toBe("checking");
++  });
++
++  it("opens the identity provider directly when nobody is signed in", () => {
++    expect(decideConsoleGate({ isLoaded: true, isSignedIn: false, hasSession: false })).toBe(
++      "opening-sign-in",
++    );
++  });
++
++  it("never shows its own sign-in panel for a signed-out person with a stale session", () => {
++    expect(decideConsoleGate({ isLoaded: true, isSignedIn: false, hasSession: true })).toBe(
++      "opening-sign-in",
++    );
++  });
++
++  it("opens the workspace once signed in but before the session is joined", () => {
++    expect(decideConsoleGate({ isLoaded: true, isSignedIn: true, hasSession: false })).toBe(
++      "opening-workspace",
++    );
++  });
++
++  it("shows the console when signed in with a session", () => {
++    expect(decideConsoleGate({ isLoaded: true, isSignedIn: true, hasSession: true })).toBe("console");
++  });
++});
+-- 
+2.43.0
+
