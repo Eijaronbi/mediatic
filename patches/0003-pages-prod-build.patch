@@ -1,0 +1,22 @@
+diff --git a/.github/workflows/pages.yml b/.github/workflows/pages.yml
+index 023beb1..0e253a8 100644
+--- a/.github/workflows/pages.yml
++++ b/.github/workflows/pages.yml
+@@ -52,8 +52,6 @@ jobs:
+           SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+           CLERK_PUBLISHABLE_KEY: ${{ vars.PUBLIC_CLERK_PUBLISHABLE_KEY }}
+           THEME: ${{ vars.PUBLIC_THEME }}
+-          DEMO_EMAIL: ${{ vars.PUBLIC_DEMO_ACCOUNT_EMAIL }}
+-          DEMO_PASSWORD: ${{ vars.PUBLIC_DEMO_ACCOUNT_PASSWORD }}
+         run: |
+           cat > apps/web/dist/config.json <<EOF
+           {
+@@ -62,7 +60,7 @@ jobs:
+             "supabaseAnonKey": "${SUPABASE_ANON_KEY}",
+             "clerkPublishableKey": "${CLERK_PUBLISHABLE_KEY}",
+             "theme": "${THEME:-system}",
+-            "demoAccount": $([ -n "${DEMO_EMAIL}" ] && echo "{\"email\": \"${DEMO_EMAIL}\", \"password\": \"${DEMO_PASSWORD}\"}" || echo null)
++            "demoAccount": null
+           }
+           EOF
+           cp apps/web/dist/index.html apps/web/dist/404.html
