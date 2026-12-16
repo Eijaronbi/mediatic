@@ -3,8 +3,6 @@ import type { FormEvent } from "react";
 import { navigate } from "../hooks/useHashPath";
 import { getSupabase } from "../lib/supabase";
 import { getConfig, isAuthConfigured } from "../lib/config";
-import { isClerkConfigured } from "../lib/clerk";
-import { useClerkAuthActions } from "../lib/auth-actions";
 import { Field } from "../components/ui";
 import { ArrowIcon } from "../components/icons";
 
@@ -70,58 +68,8 @@ export function SignIn(): JSX.Element {
       </aside>
 
       <div className="auth__form-wrap">
-        {isClerkConfigured() ? <ClerkSignIn /> : <PasswordSignIn />}
+        <PasswordSignIn />
       </div>
-    </div>
-  );
-}
-
-/**
- * Sign-in through Clerk.
- *
- * Clerk draws the form, so the browser never handles a password here. The
- * panel explains what happens next in plain words, because a sign-in screen
- * is the first thing a new customer reads.
- */
-function ClerkSignIn(): JSX.Element {
-  const { open, pending, problem } = useClerkAuthActions();
-
-  useEffect(() => {
-    open("signin");
-  }, [open]);
-
-  return (
-    <div className="auth__form">
-      <div>
-        <h2 className="auth__title">Sign in to your workspace</h2>
-        <p className="muted" style={{ marginTop: "8px" }}>
-          Continue with Google or GitHub, or have a one-time code sent to your email.
-        </p>
-      </div>
-
-      {problem ? (
-        <div className="notice notice--bad">
-          <span>Sign-in did not open</span>
-          <span>{problem}</span>
-        </div>
-      ) : null}
-
-      <button type="button" className="btn btn--primary" onClick={() => open("signin")} disabled={pending !== null}>
-        {pending ? "Opening sign in…" : "Open sign in"} <ArrowIcon />
-      </button>
-
-      <div className="notice notice--info">
-        <span>What happens next</span>
-        <span>
-          Clerk asks who you are. Continue with Google or GitHub, or have a one-time code sent to
-          your email. Once you are in, Mediatic opens your business and you land on the home page,
-          with everything your team has done waiting for you.
-        </span>
-      </div>
-
-      <button type="button" className="btn btn--ghost" onClick={() => navigate("/")}>
-        Back to the product site
-      </button>
     </div>
   );
 }

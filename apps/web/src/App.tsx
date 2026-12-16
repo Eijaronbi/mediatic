@@ -7,6 +7,8 @@ import { Landing } from "./site/Landing";
 import { DataDeletion, PrivacyPolicy, Terms } from "./site/legal/pages";
 import { Console } from "./app/Console";
 import { SignIn } from "./app/SignIn";
+import { useClerkAuthActions } from "./lib/auth-actions";
+import { decideConsoleGate } from "./lib/sign-in-gate";
 import {
   clearStoredSession,
   describeSessionError,
@@ -105,7 +107,13 @@ function ClerkConsole(): JSX.Element {
     return () => window.clearTimeout(timer);
   }, [clerk.isLoaded]);
 
-  if (!clerk.isLoaded) {
+  const gate = decideConsoleGate({
+    isLoaded: clerk.isLoaded,
+    isSignedIn: clerk.isSignedIn === true,
+    hasSession: session !== null,
+  });
+
+  if (gate === "checking") {
     return (
       <div className="state" style={{ paddingTop: "40vh" }}>
         {providerUnreachable ? (
@@ -124,7 +132,7 @@ function ClerkConsole(): JSX.Element {
     );
   }
 
-  if (!clerk.isSignedIn) return <SignIn />;
+  if (gate === "opening-sign-in") return <OpeningSignIn />;
 
   if (!session) {
     return (
@@ -146,6 +154,37 @@ function ClerkConsole(): JSX.Element {
   }
 
   return <Console token={session.accessToken} />;
+}
+
+/**
+ * Opens the identity provider the moment a signed-out person reaches the console.
+ *
+ * Nothing is drawn between the console address and the provider's own form,
+ * only a neutral line while it opens.
+ */
+function OpeningSignIn(): JSX.Element {
+  const { open, problem } = useClerkAuthActions();
+
+  useEffect(() => {
+    open("signin");
+  }, [open]);
+
+  return (
+    <div className="state" style={{ paddingTop: "40vh" }}>
+      {problem ? (
+        <>
+          <ErrorNotice message={problem} />
+          <button type="button" className="btn btn--primary" onClick={() => open("signin")}>
+            Try again
+          </button>
+        </>
+      ) : (
+        <>
+          <span className="spinner" /> <span>Opening sign in…</span>
+        </>
+      )}
+    </div>
+  );
 }
 
 /**
