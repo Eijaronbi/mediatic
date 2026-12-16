@@ -10,6 +10,7 @@ import { registerErrorHandler } from "./plugins/errorHandler.js";
 import { registerAgentRoutes } from "./routes/agents.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerApprovalRoutes } from "./routes/approvals.js";
+import { registerDeletionRequestRoutes } from "./routes/deletion-requests.js";
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerIntegrationRoutes } from "./routes/integrations.js";
 import { registerMediaRoutes } from "./routes/media.js";
@@ -107,6 +108,7 @@ export function buildApp(config: AppConfig): BuiltApp {
   registerSiteRoutes(app, config, db);
   registerMediaRoutes(app, config, db);
   registerPipelineRoutes(app, config, db, runtime);
+  registerDeletionRequestRoutes(app, config, db);
 
   return { app, db };
 }

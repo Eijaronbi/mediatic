@@ -182,6 +182,23 @@ const baseSchema = z.object({
   SITE_CONNECTOR_PROVIDERS: z.string().default("meta"),
   SITE_CONNECTOR_CHANNELS: z.string().default("facebook,instagram"),
   /**
+   * Address the public legal pages print and the address contact mail goes to.
+   */
+  SITE_CONTACT_EMAIL: z.string().default("airnomicks@gmail.com"),
+  /**
+   * Brevo API key for the notifications the site sends.
+   *
+   * The key is optional. A deployment without one keeps working: requests are
+   * written to the database and read by the site owner tools.
+   */
+  BREVO_API_KEY: z.string().default(""),
+  /** Address the notifications are sent from. */
+  EMAIL_FROM: z.string().default(""),
+  /** Name the notifications are sent under. */
+  EMAIL_FROM_NAME: z.string().default("mediatic"),
+  /** Address the notifications are sent to. */
+  EMAIL_TO: z.string().default(""),
+  /**
    * Shared secret the media worker uses to report finished renders.
    */
   MEDIATIC_SERVICE_TOKEN: z.string().default(""),
@@ -275,6 +292,18 @@ export interface AppConfig {
     /** Channels offered to customers until the site owner changes them. */
     connectorProviders: string[];
     connectorChannels: string[];
+    /** Address printed on the public legal pages and used for contact. */
+    contactEmail: string;
+  };
+  email: {
+    /** Brevo API key. Empty when the deployment sends no email. */
+    apiKey: string;
+    /** Address the notification is sent from. */
+    senderEmail: string;
+    /** Name the notification is sent under. */
+    senderName: string;
+    /** Address the notification is sent to. */
+    recipient: string;
   };
   media: {
     /** Shared secret the media worker reports renders with. */
@@ -582,6 +611,13 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       adminEmails: raw.SITE_ADMIN_EMAILS.map((email) => email.toLowerCase()),
       connectorProviders: splitCsv(raw.SITE_CONNECTOR_PROVIDERS),
       connectorChannels: splitCsv(raw.SITE_CONNECTOR_CHANNELS),
+      contactEmail: raw.SITE_CONTACT_EMAIL.trim().toLowerCase(),
+    },
+    email: {
+      apiKey: raw.BREVO_API_KEY,
+      senderEmail: raw.EMAIL_FROM.trim() || raw.SITE_CONTACT_EMAIL.trim(),
+      senderName: raw.EMAIL_FROM_NAME,
+      recipient: raw.EMAIL_TO.trim() || raw.SITE_CONTACT_EMAIL.trim(),
     },
     media: {
       serviceToken: raw.MEDIATIC_SERVICE_TOKEN,

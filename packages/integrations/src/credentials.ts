@@ -429,6 +429,23 @@ export class CredentialStore {
     if (error) throw error;
   }
 
+  /**
+   * Removes a connection and the credentials it held.
+   *
+   * The row carries the encrypted access token, the encrypted refresh token
+   * and the OAuth state, so deleting the row is what actually removes the
+   * credential from the database. Nothing is left behind that could be used
+   * to reach the provider.
+   */
+  async removeConnection(connectionId: string): Promise<void> {
+    const { error } = await this.db
+      .from("integration_connections")
+      .delete()
+      .eq("id", connectionId);
+
+    if (error) throw error;
+  }
+
   async resolve(
     tenantId: string,
     provider: string,

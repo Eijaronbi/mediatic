@@ -20,7 +20,7 @@ export interface RecordedQuery {
 export class FakeQuery implements PromiseLike<QueryResult> {
   private filters: Array<[string, unknown]> = [];
   private singleMode: "one" | "maybe" | null = null;
-  private operation: "select" | "insert" | "update" = "select";
+  private operation: "select" | "insert" | "update" | "delete" = "select";
   private patch: Row | null = null;
   private columns: string[] | null = null;
 
@@ -54,6 +54,11 @@ export class FakeQuery implements PromiseLike<QueryResult> {
   upsert(data: Row, _options?: { onConflict?: string }): this {
     this.operation = "upsert";
     this.patch = data;
+    return this;
+  }
+
+  delete(): this {
+    this.operation = "delete";
     return this;
   }
 

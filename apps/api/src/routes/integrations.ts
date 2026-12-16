@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { assertCanManageIntegrations, resolveMembership } from "@mediatic/database";
+import { assertCanManageIntegrations, recordAudit, resolveMembership } from "@mediatic/database";
 import {
   CredentialStore,
   DIRECT_PLATFORM_DESCRIPTORS,
@@ -530,6 +530,49 @@ export function registerIntegrationRoutes(
           },
         });
       }
+    },
+  );
+
+  /**
+   * Disconnects a provider account.
+   *
+   * The row that holds the encrypted access token, the encrypted refresh token
+   * and the OAuth state is deleted, so the credential stops existing the
+   * moment the customer asks for it. What the customer already published to
+   * the provider stays with the provider, where they can delete it too.
+   */
+  app.delete(
+    "/v1/tenants/:tenantId/integrations/:connectionId",
+    { preHandler: app.authenticate },
+    async (request, reply) => {
+      const user = requireUser(request);
+      const { tenantId, connectionId } = connectionParams.parse(request.params);
+
+      const membership = await resolveMembership(user.client, tenantId, user.id);
+      assertCanManageIntegrations(membership.role);
+
+      const connection = await store.findByTenantAndId(tenantId, connectionId);
+
+      if (!connection) {
+        reply.status(404).send({
+          error: { code: "NOT_FOUND", message: "Connection not found" },
+        });
+        return;
+      }
+
+      await store.removeConnection(connection.id);
+
+      await recordAudit(db, {
+        tenantId,
+        actorId: user.id,
+        actorType: "user",
+        action: "integration.disconnected",
+        targetType: "integration_connection",
+        targetId: connection.id,
+        metadata: { provider: connection.provider },
+      });
+
+      reply.status(200).send({ provider: connection.provider, disconnected: true });
     },
   );
 }
